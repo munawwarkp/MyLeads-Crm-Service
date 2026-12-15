@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="MyLeads.Crm.Api/MyLeads.Crm.Api.csproj" />
+  <Project Path="MyLeads.Crm.Application/MyLeads.Crm.Application.csproj" />
+  <Project Path="MyLeads.Crm.Domain/MyLeads.Crm.Domain.csproj" />
+  <Project Path="MyLeads.Crm.Infrastructure/MyLeads.Crm.Infrastructure.csproj" />
+</Solution>
