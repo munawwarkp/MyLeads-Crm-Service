@@ -22,6 +22,131 @@ namespace MyLeads.Crm.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("MyLeads.Crm.Domain.Entities.Deal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("ExpectedCloseDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("PipelineId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PipelineStageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PipelineId");
+
+                    b.HasIndex("PipelineStageId", "PipelineId");
+
+                    b.ToTable("Deals");
+                });
+
+            modelBuilder.Entity("MyLeads.Crm.Domain.Entities.DealReopenHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DealId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("NewStageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("PreviousStageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("ReopenedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DealId");
+
+                    b.HasIndex("NewStageId");
+
+                    b.HasIndex("PreviousStageId");
+
+                    b.ToTable("DealReopenHistories");
+                });
+
+            modelBuilder.Entity("MyLeads.Crm.Domain.Entities.DealStageHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DealId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("NewStageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PreviousStageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DealId");
+
+                    b.HasIndex("NewStageId");
+
+                    b.HasIndex("PreviousStageId");
+
+                    b.ToTable("DealStageHistories");
+                });
+
             modelBuilder.Entity("MyLeads.Crm.Domain.Entities.Lead", b =>
                 {
                     b.Property<Guid>("Id")
@@ -34,7 +159,13 @@ namespace MyLeads.Crm.Infrastructure.Migrations
                     b.Property<string>("CompanyName")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("ConvertedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Email")
@@ -44,6 +175,12 @@ namespace MyLeads.Crm.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsConverted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
 
                     b.Property<string>("JobTitle")
                         .HasColumnType("nvarchar(max)");
@@ -162,6 +299,71 @@ namespace MyLeads.Crm.Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_PipelineStages_Probability", "[Probability] IS NULL OR ([Probability] >= 0 AND [Probability] <= 100)");
                         });
+                });
+
+            modelBuilder.Entity("MyLeads.Crm.Domain.Entities.Deal", b =>
+                {
+                    b.HasOne("MyLeads.Crm.Domain.Entities.Pipeline", "Pipeline")
+                        .WithMany()
+                        .HasForeignKey("PipelineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyLeads.Crm.Domain.Entities.PipelineStage", "PipelineStage")
+                        .WithMany()
+                        .HasForeignKey("PipelineStageId", "PipelineId")
+                        .HasPrincipalKey("Id", "PipelineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Pipeline");
+
+                    b.Navigation("PipelineStage");
+                });
+
+            modelBuilder.Entity("MyLeads.Crm.Domain.Entities.DealReopenHistory", b =>
+                {
+                    b.HasOne("MyLeads.Crm.Domain.Entities.Deal", "Deal")
+                        .WithMany()
+                        .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyLeads.Crm.Domain.Entities.PipelineStage", null)
+                        .WithMany()
+                        .HasForeignKey("NewStageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyLeads.Crm.Domain.Entities.PipelineStage", null)
+                        .WithMany()
+                        .HasForeignKey("PreviousStageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Deal");
+                });
+
+            modelBuilder.Entity("MyLeads.Crm.Domain.Entities.DealStageHistory", b =>
+                {
+                    b.HasOne("MyLeads.Crm.Domain.Entities.Deal", "Deal")
+                        .WithMany()
+                        .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyLeads.Crm.Domain.Entities.PipelineStage", null)
+                        .WithMany()
+                        .HasForeignKey("NewStageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyLeads.Crm.Domain.Entities.PipelineStage", null)
+                        .WithMany()
+                        .HasForeignKey("PreviousStageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Deal");
                 });
 
             modelBuilder.Entity("MyLeads.Crm.Domain.Entities.Lead", b =>

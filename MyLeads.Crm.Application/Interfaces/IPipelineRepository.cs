@@ -33,6 +33,12 @@ namespace MyLeads.Crm.Application.Interfaces
         Task SaveChangesAsync(
             CancellationToken cancellationToken = default);
 
+        Task<PipelineStage?> GetStageByIdAsync(
+            Guid companyId,
+            Guid pipelineId,
+            Guid stageId,
+            CancellationToken cancellationToken = default);
+
         //Task<Pipeline?> UpdateAsync(
         //    Pipeline pipeline,
         //    CancellationToken cancellationToken = default);

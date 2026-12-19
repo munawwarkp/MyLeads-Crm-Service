@@ -15,6 +15,9 @@ namespace MyLeads.Crm.Infrastructure.Persistence
         public DbSet<Pipeline> Pipelines => Set<Pipeline>();
         public DbSet<PipelineStage> PipelineStages => Set<PipelineStage>();
         public DbSet<Lead> Leads => Set<Lead>();
+        public DbSet<Deal> Deals => Set<Deal>();
+        public DbSet<DealStageHistory> DealStageHistories => Set<DealStageHistory>();
+        public DbSet<DealReopenHistory> DealReopenHistories => Set<DealReopenHistory>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

@@ -29,5 +29,11 @@ namespace MyLeads.Crm.Domain.Entities
 
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAtUtc { get; set; }
+
+        public bool IsConverted { get; set; }
+        public DateTime? ConvertedAtUtc { get; set; }
+
+        public bool IsDeleted { get; set; } = false;
+        public DateTime? DeletedAtUtc { get; set; }
     }
 }

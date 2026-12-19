@@ -1,4 +1,10 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using MyLeads.Crm.Application.Features.Deals.Commands;
+using MyLeads.Crm.Application.Features.Deals.Queries;
+using MyLeads.Crm.Application.Features.Lead.Commands;
+using MyLeads.Crm.Application.Features.Leads.Commands;
+using MyLeads.Crm.Application.Features.Leads.Queries;
 using MyLeads.Crm.Application.Features.Pipelines.Commands;
 using MyLeads.Crm.Application.Features.Pipelines.Queries;
 using MyLeads.Crm.Application.Interfaces;
@@ -23,6 +29,24 @@ builder.Services.AddScoped<IPipelineRepository, PipelineRepository>();
 builder.Services.AddScoped<GetPipelines>();
 builder.Services.AddScoped<GetPipelineById>();
 builder.Services.AddScoped<UpdatePipeline>();
+
+builder.Services.AddScoped<ILeadRepository, LeadRepository>();
+builder.Services.AddScoped<CreateLead>();
+builder.Services.AddScoped<GetLeadById>();
+builder.Services.AddScoped<GetLeads>();
+builder.Services.AddScoped<UpdateLead>();
+builder.Services.AddScoped<DeleteLead>();
+builder.Services.AddScoped<ConvertLead>();
+
+builder.Services.AddScoped<IDealRepository, DealRepository>();
+builder.Services.AddScoped<CreateDeal>();
+builder.Services.AddScoped<GetDealById>();
+builder.Services.AddScoped<GetDeals>();
+builder.Services.AddScoped<UpdateDeal>();
+builder.Services.AddScoped<DeleteDeal>();
+builder.Services.AddScoped<GetDealStageHistory>();
+builder.Services.AddScoped<ReopenDeal>();
+builder.Services.AddScoped<GetDealReopenHistory>();
 
 builder.Services.AddControllers();
 var app = builder.Build();
