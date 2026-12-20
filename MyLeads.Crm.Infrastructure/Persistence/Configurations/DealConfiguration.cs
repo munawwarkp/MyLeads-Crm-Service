@@ -36,6 +36,10 @@ namespace MyLeads.Crm.Infrastructure.Persistence.Configurations
               .HasPrincipalKey(s => new { s.Id, s.PipelineId })
               .OnDelete(DeleteBehavior.Restrict);
 
+            builder.HasOne(d => d.Contact)
+                .WithMany()
+                .HasForeignKey(d => d.ContactId)
+                .OnDelete(DeleteBehavior.Restrict);
 
         }
     }

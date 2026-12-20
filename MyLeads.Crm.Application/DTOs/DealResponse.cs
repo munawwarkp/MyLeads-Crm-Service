@@ -21,5 +21,6 @@ namespace MyLeads.Crm.Application.DTOs
         public DateTime? ExpectedCloseDate { get; set; }
 
         public DateTime CreatedAtUtc { get; set; }
+        public Guid? ContactId { get; set; }
     }
 }

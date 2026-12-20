@@ -12,5 +12,7 @@ namespace MyLeads.Crm.Application.DTOs
         public Guid PipelineId { get; set; }
         public Guid PipelineStageId { get; set; }
         public DateTime? ExpectedCloseDate { get; set; }
+        public Guid? ContactId { get; set; }
+        public bool ClearContact { get; set; }
     }
 }

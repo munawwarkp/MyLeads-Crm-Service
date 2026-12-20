@@ -10,7 +10,8 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
 {
     public class UpdateDeal(
         IDealRepository dealRepository,
-        IPipelineRepository pipelineRepository)
+        IPipelineRepository pipelineRepository,
+        IContactRepository contactRepository)
     {
         public async Task<DealResponse?> ExecuteAsync(
           Guid dealId,
@@ -46,6 +47,26 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
 
             if (deal is null)
                 return null;
+
+            if (request.ClearContact && request.ContactId.HasValue)
+            {
+                throw new ArgumentException(
+                    "Cannot assign and clear a Contact in the same request.");
+            }
+
+            if (request.ContactId.HasValue)
+            {
+                var contact = await contactRepository.GetByIdAsync(
+                    request.ContactId.Value,
+                    companyId,
+                    cancellationToken);
+
+                if (contact is null)
+                {
+                    throw new ArgumentException(
+                        "Contact not found for this company.");
+                }
+            }
 
             var currentStage = await pipelineRepository.GetStageByIdAsync(
                     companyId,
@@ -103,6 +124,15 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
 
             deal.UpdatedAtUtc = DateTime.UtcNow;
 
+            if (request.ClearContact)
+            {
+                deal.ContactId = null;
+            }
+            else if (request.ContactId.HasValue)
+            {
+                deal.ContactId = request.ContactId.Value;
+            }
+
             var stageChanged = previousStageId != deal.PipelineStageId;
 
             if (stageChanged)
@@ -134,7 +164,8 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
                 PipelineId = deal.PipelineId,
                 PipelineStageId = deal.PipelineStageId,
                 ExpectedCloseDate = deal.ExpectedCloseDate,
-                CreatedAtUtc = deal.CreatedAtUtc
+                CreatedAtUtc = deal.CreatedAtUtc,
+                ContactId = deal.ContactId
             };
         }
     }

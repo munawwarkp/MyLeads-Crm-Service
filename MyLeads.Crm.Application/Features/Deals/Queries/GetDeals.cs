@@ -45,7 +45,8 @@ namespace MyLeads.Crm.Application.Features.Deals.Queries
                     PipelineId = d.PipelineId,
                     PipelineStageId = d.PipelineStageId,
                     ExpectedCloseDate = d.ExpectedCloseDate,
-                    CreatedAtUtc = d.CreatedAtUtc
+                    CreatedAtUtc = d.CreatedAtUtc,
+                    ContactId = d.ContactId
                 }).ToList(),
 
                 PageNumber = pageNumber,

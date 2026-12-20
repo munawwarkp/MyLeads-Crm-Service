@@ -10,7 +10,8 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
 {
     public class CreateDeal(
         IDealRepository dealRepository,
-        IPipelineRepository pipelineRepository)
+        IPipelineRepository pipelineRepository,
+        IContactRepository contactRepository)
     {
         public async Task<DealResponse> ExecuteAsync(
            CreateDealRequest request,
@@ -59,6 +60,18 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
                 throw new ArgumentException(
                     "The selected stage does not belong to this pipeline.");
 
+            if (request.ContactId.HasValue)
+            {
+                var contact = await contactRepository.GetByIdAsync(
+                    request.ContactId.Value,
+                    companyId,
+                    cancellationToken);
+
+                if (contact is null)
+                    throw new ArgumentException(
+                        "Contact not found for this company.");
+            }
+
             var deal = new Deal
             {
                 Id = Guid.NewGuid(),
@@ -68,7 +81,8 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
                 Amount = request.Amount,
                 PipelineId = request.PipelineId,
                 PipelineStageId = request.PipelineStageId,
-                ExpectedCloseDate = request.ExpectedCloseDate
+                ExpectedCloseDate = request.ExpectedCloseDate,
+                ContactId = request.ContactId
             };
 
             var history = new DealStageHistory
@@ -98,7 +112,8 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
                 PipelineId = deal.PipelineId,
                 PipelineStageId = deal.PipelineStageId,
                 ExpectedCloseDate = deal.ExpectedCloseDate,
-                CreatedAtUtc = deal.CreatedAtUtc
+                CreatedAtUtc = deal.CreatedAtUtc,
+                ContactId = deal.ContactId
             };
         }
     }

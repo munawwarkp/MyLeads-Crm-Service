@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using MyLeads.Crm.Application.Features.Contacts.Commands;
+using MyLeads.Crm.Application.Features.Contacts.Queries;
 using MyLeads.Crm.Application.Features.Deals.Commands;
 using MyLeads.Crm.Application.Features.Deals.Queries;
 using MyLeads.Crm.Application.Features.Lead.Commands;
@@ -47,6 +49,13 @@ builder.Services.AddScoped<DeleteDeal>();
 builder.Services.AddScoped<GetDealStageHistory>();
 builder.Services.AddScoped<ReopenDeal>();
 builder.Services.AddScoped<GetDealReopenHistory>();
+
+builder.Services.AddScoped<IContactRepository, ContactRepository>();
+builder.Services.AddScoped<CreateContact>();
+builder.Services.AddScoped<GetContactById>();
+builder.Services.AddScoped<GetAllContacts>();
+builder.Services.AddScoped<UpdateContact>();
+builder.Services.AddScoped<DeleteContact>();
 
 builder.Services.AddControllers();
 var app = builder.Build();
