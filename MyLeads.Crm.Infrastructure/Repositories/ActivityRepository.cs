@@ -1,0 +1,77 @@
+﻿using Microsoft.EntityFrameworkCore;
+using MyLeads.Crm.Application.Interfaces;
+using MyLeads.Crm.Domain.Entities;
+using MyLeads.Crm.Infrastructure.Persistence;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace MyLeads.Crm.Infrastructure.Repositories
+{
+    public class ActivityRepository(
+        AppDbContext context) : IActivityRepository
+    {
+        public async Task AddAsync(
+            Activity activity,
+            CancellationToken cancellationToken = default)
+        {
+            await context.Activities.AddAsync(
+                           activity,
+                           cancellationToken);
+        }
+
+        public async Task<(List<Activity> Items, int TotalCount)> GetAllAsync(
+            Guid companyId,
+            int pageNumber,
+           int pageSize,
+           string? search = null,
+            CancellationToken cancellationToken = default)
+        {
+            var query = context.Activities
+                .Where(a => a.CompanyId == companyId && !a.IsDeleted);
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                search = search.Trim();
+
+                query = query.Where(a =>
+                    a.Subject.Contains(search) ||
+                        a.Description != null && a.Description.Contains(search));
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+               .OrderByDescending(d => d.CreatedAtUtc)
+               .Skip((pageNumber - 1) * pageSize)
+               .Take(pageSize)
+               .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
+
+            //return await context.Activities
+            //   .Where(a => a.CompanyId == companyId && !a.IsDeleted)
+            //   .OrderByDescending(a => a.CreatedAtUtc)
+            //   .ToListAsync(cancellationToken);
+        }
+
+        public async Task<Activity?> GetByIdAsync(
+            Guid activityId, 
+            Guid companyId,
+            CancellationToken cancellationToken = default)
+        {
+            return await context.Activities
+               .FirstOrDefaultAsync(
+                   a => a.Id == activityId &&
+                        a.CompanyId == companyId &&
+                        !a.IsDeleted,
+                   cancellationToken);
+        }
+
+        public async Task SaveChangesAsync(
+          CancellationToken cancellationToken = default)
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+    }
+}

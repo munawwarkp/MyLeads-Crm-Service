@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using MyLeads.Crm.Application.Features.Activities.Commands;
+using MyLeads.Crm.Application.Features.Activities.Queries;
 using MyLeads.Crm.Application.Features.Contacts.Commands;
 using MyLeads.Crm.Application.Features.Contacts.Queries;
 using MyLeads.Crm.Application.Features.Deals.Commands;
@@ -57,7 +59,20 @@ builder.Services.AddScoped<GetAllContacts>();
 builder.Services.AddScoped<UpdateContact>();
 builder.Services.AddScoped<DeleteContact>();
 
-builder.Services.AddControllers();
+builder.Services.AddScoped<IActivityRepository, ActivityRepository>();
+builder.Services.AddScoped<CreateActivity>();
+builder.Services.AddScoped<GetActivityById>();
+builder.Services.AddScoped<GetAllActivities>();
+builder.Services.AddScoped<UpdateActivity>();
+builder.Services.AddScoped<DeleteActivity>();
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(
+            new System.Text.Json.Serialization.JsonStringEnumConverter());
+    });
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

@@ -19,6 +19,7 @@ namespace MyLeads.Crm.Infrastructure.Persistence
         public DbSet<DealStageHistory> DealStageHistories => Set<DealStageHistory>();
         public DbSet<DealReopenHistory> DealReopenHistories => Set<DealReopenHistory>();
         public DbSet<Contact> Contacts => Set<Contact>();
+        public DbSet<Activity> Activities => Set<Activity>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
