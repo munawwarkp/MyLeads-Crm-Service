@@ -24,7 +24,7 @@ namespace MyLeads.Crm.Api.Controllers
            CancellationToken cancellationToken)
         {
             var companyId = Guid.Parse(
-               "11111111-1111-1111-1111-111111111111");
+               "11111111-1111-1111-3333-111111111111");
 
             try
             {
@@ -176,7 +176,7 @@ namespace MyLeads.Crm.Api.Controllers
             CancellationToken cancellationToken)
         {
             var companyId = Guid.Parse(
-                "11111111-1111-1111-1111-111111111111");
+                "11111111-1111-1111-3333-111111111111");
             try
             {
                 var result = await convertLead.ExecuteAsync(

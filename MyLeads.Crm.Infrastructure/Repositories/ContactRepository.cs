@@ -48,5 +48,18 @@ namespace MyLeads.Crm.Infrastructure.Repositories
         {
             await context.SaveChangesAsync(cancellationToken);
         }
+
+        public async Task<Contact?> GetByEmailAsync(
+            string email,
+            Guid companyId,
+            CancellationToken cancellationToken = default)
+        {
+            return await context.Contacts
+                .FirstOrDefaultAsync(c =>
+                    c.Email == email &&
+                    c.CompanyId == companyId &&
+                    !c.IsDeleted,
+                    cancellationToken);
+        }
     }
 }

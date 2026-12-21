@@ -22,5 +22,10 @@ namespace MyLeads.Crm.Application.Interfaces
 
         Task SaveChangesAsync(
             CancellationToken cancellationToken = default);
+
+        Task<Contact?> GetByEmailAsync(
+            string email,
+            Guid companyId,
+            CancellationToken cancellationToken = default);
     }
 }

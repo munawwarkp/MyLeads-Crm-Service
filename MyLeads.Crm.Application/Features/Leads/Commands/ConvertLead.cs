@@ -11,7 +11,8 @@ namespace MyLeads.Crm.Application.Features.Leads.Commands
     public class ConvertLead(
         ILeadRepository leadRepository,
         IDealRepository dealRepository,
-        IPipelineRepository pipelineRepository)
+        IPipelineRepository pipelineRepository,
+        IContactRepository contactRepository)
     {
         public async Task<DealResponse?> ExecuteAsync(
             Guid leadId,
@@ -77,6 +78,34 @@ namespace MyLeads.Crm.Application.Features.Leads.Commands
                     "Invalid target stage for Deal conversion.");
             }
 
+            Contact? contact = null;
+
+            if (!string.IsNullOrWhiteSpace(lead.Email))
+            {
+                contact = await contactRepository.GetByEmailAsync(
+                    lead.Email.Trim(),
+                    companyId,
+                    cancellationToken);
+            }
+
+            if (contact is null)
+            {
+                contact = new Contact
+                {
+                    Id = Guid.NewGuid(),
+                    CompanyId = companyId,
+                    FirstName = lead.FirstName,
+                    LastName = lead.LastName,
+                    Email = lead.Email?.Trim(),
+                    Phone = lead.Phone,
+                    JobTitle = lead.JobTitle,
+                    CreatedAtUtc = DateTime.UtcNow
+                };
+
+                await contactRepository.AddAsync(contact, cancellationToken);
+            }
+
+
             var deal = new Deal
             {
                 Id = Guid.NewGuid(),
@@ -87,7 +116,8 @@ namespace MyLeads.Crm.Application.Features.Leads.Commands
                 PipelineId = request.PipelineId,
                 PipelineStageId = request.PipelineStageId,
                 ExpectedCloseDate = request.ExpectedCloseDate,
-                CreatedAtUtc = DateTime.UtcNow
+                CreatedAtUtc = DateTime.UtcNow,
+                ContactId = contact.Id
             };
 
             await dealRepository.CreateAsync(deal, cancellationToken);
@@ -121,7 +151,8 @@ namespace MyLeads.Crm.Application.Features.Leads.Commands
                 PipelineId = deal.PipelineId,
                 PipelineStageId = deal.PipelineStageId,
                 ExpectedCloseDate = deal.ExpectedCloseDate,
-                CreatedAtUtc = deal.CreatedAtUtc
+                CreatedAtUtc = deal.CreatedAtUtc,
+                ContactId = deal.ContactId
             };
         }
     }
