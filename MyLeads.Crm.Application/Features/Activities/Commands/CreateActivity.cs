@@ -27,6 +27,31 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
             if (string.IsNullOrWhiteSpace(request.Subject))
                 throw new ArgumentException("Activity subject is required.");
 
+            if (request.ReminderMinutesBefore.HasValue)
+            {
+                var allowedReminderValues = new[] { 0, 5, 15, 30, 60, 1440 };
+
+                if (!allowedReminderValues.Contains(
+                    request.ReminderMinutesBefore.Value))
+                {
+                    throw new ArgumentException(
+                        "Invalid reminder interval.");
+                }
+
+                if (!request.DueDateUtc.HasValue)
+                {
+                    throw new ArgumentException(
+                        "A due date is required when a reminder is enabled.");
+                }
+
+                if (!request.AssignedToUserId.HasValue ||
+                    request.AssignedToUserId == Guid.Empty)
+                {
+                    throw new ArgumentException(
+                        "An assigned user is required when a reminder is enabled.");
+                }
+            }
+
             var associationCount =
                 (request.LeadId.HasValue ? 1 : 0) +
                 (request.ContactId.HasValue ? 1 : 0) +
@@ -81,7 +106,16 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
                 LeadId = request.LeadId,
                 ContactId = request.ContactId,
                 DealId = request.DealId,
-                CreatedAtUtc = DateTime.UtcNow
+                CreatedAtUtc = DateTime.UtcNow,
+                AssignedToUserId = request.AssignedToUserId,
+                ReminderMinutesBefore = request.ReminderMinutesBefore,
+                ReminderStatus = request.ReminderMinutesBefore.HasValue
+                            ? Domain.Enums.ReminderStatus.Pending
+                            : null,
+                ReminderScheduledAtUtc = request.ReminderMinutesBefore.HasValue
+                    ? request.DueDateUtc!.Value.AddMinutes(
+                        -request.ReminderMinutesBefore.Value)
+                    : null,
             };
 
             await activityRepository.AddAsync(activity, cancellationToken);
@@ -99,7 +133,12 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
                 LeadId = activity.LeadId,
                 ContactId = activity.ContactId,
                 DealId = activity.DealId,
-                CreatedAtUtc = activity.CreatedAtUtc
+                CreatedAtUtc = activity.CreatedAtUtc,
+                AssignedToUserId = activity.AssignedToUserId,
+                ReminderMinutesBefore = activity.ReminderMinutesBefore,
+                ReminderScheduledAtUtc = activity.ReminderScheduledAtUtc,
+                ReminderSentAtUtc = activity.ReminderSentAtUtc,
+                ReminderStatus = activity.ReminderStatus
             };
         }
     }

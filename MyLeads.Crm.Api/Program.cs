@@ -9,6 +9,7 @@ using MyLeads.Crm.Application.Features.Deals.Queries;
 using MyLeads.Crm.Application.Features.Lead.Commands;
 using MyLeads.Crm.Application.Features.Leads.Commands;
 using MyLeads.Crm.Application.Features.Leads.Queries;
+using MyLeads.Crm.Application.Features.Notifications.Queries;
 using MyLeads.Crm.Application.Features.Pipelines.Commands;
 using MyLeads.Crm.Application.Features.Pipelines.Queries;
 using MyLeads.Crm.Application.Interfaces;
@@ -65,6 +66,9 @@ builder.Services.AddScoped<GetActivityById>();
 builder.Services.AddScoped<GetAllActivities>();
 builder.Services.AddScoped<UpdateActivity>();
 builder.Services.AddScoped<DeleteActivity>();
+
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<GetNotifications>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

@@ -20,6 +20,7 @@ namespace MyLeads.Crm.Domain.Entities
         public DateTime? DueDateUtc { get; set; }
 
         public bool IsCompleted { get; set; }
+        public DateTime? CompletedAtUtc { get; set; }
 
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
@@ -36,5 +37,14 @@ namespace MyLeads.Crm.Domain.Entities
         public bool IsDeleted { get; set; }
 
         public DateTime? DeletedAtUtc { get; set; }
+
+        public int? ReminderMinutesBefore { get; set; }
+        public Guid? AssignedToUserId { get; set; }
+
+        public DateTime? ReminderScheduledAtUtc { get; set; }
+
+        public DateTime? ReminderSentAtUtc { get; set; }
+        public ReminderStatus? ReminderStatus { get; set; }
     }
+
 }

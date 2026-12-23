@@ -46,6 +46,10 @@ namespace MyLeads.Crm.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasMaxLength(20);
 
+            builder.Property(a => a.ReminderStatus)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
             //builder.HasIndex(a => new { a.CompanyId, a.DueDateUtc });
 
             //builder.HasIndex(a => new { a.CompanyId, a.IsCompleted });

@@ -25,5 +25,15 @@ namespace MyLeads.Crm.Application.Interfaces
 
         Task SaveChangesAsync(
             CancellationToken cancellationToken = default);
+
+        Task<List<Activity>> GetDueRemindersAsync(
+            DateTime nowUtc,
+            int batchSize,
+            CancellationToken cancellationToken = default);
+
+        Task<List<Activity>> ClaimDueRemindersAsync(
+             DateTime nowUtc,
+             int batchSize,
+             CancellationToken cancellationToken = default);
     }
 }

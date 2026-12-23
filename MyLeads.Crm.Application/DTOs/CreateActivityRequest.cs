@@ -20,5 +20,7 @@ namespace MyLeads.Crm.Application.DTOs
         public Guid? ContactId { get; set; }
 
         public Guid? DealId { get; set; }
+        public Guid? AssignedToUserId { get; set; }
+        public int? ReminderMinutesBefore { get; set; }
     }
 }

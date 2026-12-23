@@ -12,5 +12,8 @@ namespace MyLeads.Crm.Application.DTOs
         public string? Description { get; set; }
         public DateTime? DueDateUtc { get; set; }
         public bool? IsCompleted { get; set; }
+        public Guid? AssignedToUserId { get; set; }
+        public int? ReminderMinutesBefore { get; set; }
+        public bool ClearReminder { get; set; }
     }
 }

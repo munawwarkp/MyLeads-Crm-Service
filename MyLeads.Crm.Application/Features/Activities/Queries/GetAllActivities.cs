@@ -37,11 +37,17 @@ namespace MyLeads.Crm.Application.Features.Activities.Queries
                     Description = activity.Description,
                     DueDateUtc = activity.DueDateUtc,
                     IsCompleted = activity.IsCompleted,
+                    CompletedAtUtc = activity.CompletedAtUtc,
                     LeadId = activity.LeadId,
                     ContactId = activity.ContactId,
                     DealId = activity.DealId,
                     CreatedAtUtc = activity.CreatedAtUtc,
-                    UpdatedAtUtc = activity.UpdatedAtUtc
+                    UpdatedAtUtc = activity.UpdatedAtUtc,
+                    AssignedToUserId = activity.AssignedToUserId,
+                    ReminderMinutesBefore = activity.ReminderMinutesBefore,
+                    ReminderScheduledAtUtc = activity.ReminderScheduledAtUtc,
+                    ReminderSentAtUtc = activity.ReminderSentAtUtc,
+                    ReminderStatus = activity.ReminderStatus
                 }).ToList(),
                 PageNumber = pageNumber,
                 PageSize = pageSize,

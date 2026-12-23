@@ -1,5 +1,6 @@
 ﻿using MyLeads.Crm.Application.DTOs;
 using MyLeads.Crm.Application.Interfaces;
+using MyLeads.Crm.Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -32,6 +33,41 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
             if (activity is null)
                 return null;
 
+            // Determine the final values after applying this update.
+            var reminderMinutesBefore = request.ClearReminder
+                ? null
+                : request.ReminderMinutesBefore ?? activity.ReminderMinutesBefore;
+
+            var dueDateUtc =
+                request.DueDateUtc ?? activity.DueDateUtc;
+
+            var assignedToUserId =
+                request.AssignedToUserId ?? activity.AssignedToUserId;
+
+            // Validate reminder configuration.
+            if (reminderMinutesBefore.HasValue)
+            {
+                var allowedReminderValues = new[] { 0, 5, 15, 30, 60, 1440 };
+
+                if (!allowedReminderValues.Contains(reminderMinutesBefore.Value))
+                {
+                    throw new ArgumentException("Invalid reminder interval.");
+                }
+
+                if (!dueDateUtc.HasValue)
+                {
+                    throw new ArgumentException(
+                        "A due date is required when a reminder is enabled.");
+                }
+
+                if (!assignedToUserId.HasValue ||
+                    assignedToUserId == Guid.Empty)
+                {
+                    throw new ArgumentException(
+                        "An assigned user is required when a reminder is enabled.");
+                }
+            }
+
             if (request.Subject is not null)
             {
                 if (string.IsNullOrWhiteSpace(request.Subject))
@@ -49,8 +85,70 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
             if (request.DueDateUtc.HasValue)
                 activity.DueDateUtc = request.DueDateUtc.Value;
 
-            if (request.IsCompleted.HasValue)
+            if (request.IsCompleted.HasValue &&
+                activity.IsCompleted != request.IsCompleted.Value)
+            {
                 activity.IsCompleted = request.IsCompleted.Value;
+
+                activity.CompletedAtUtc = request.IsCompleted.Value
+                    ? DateTime.UtcNow
+                    : null;
+
+                if (request.IsCompleted.Value)
+                {
+                    activity.ReminderStatus = null;
+                    activity.ReminderScheduledAtUtc = null;
+                    activity.ReminderSentAtUtc = null;
+                }
+                else if (activity.ReminderMinutesBefore.HasValue)
+                {
+                    activity.ReminderStatus = ReminderStatus.Pending;
+
+                    activity.ReminderScheduledAtUtc =
+                        activity.DueDateUtc!.Value.AddMinutes(
+                            -activity.ReminderMinutesBefore.Value);
+
+                    activity.ReminderSentAtUtc = null;
+                }
+            }
+
+            if (request.AssignedToUserId.HasValue)
+            {
+                activity.AssignedToUserId = request.AssignedToUserId.Value;
+            }
+
+            if (request.ClearReminder)
+            {
+                activity.ReminderMinutesBefore = null;
+            }
+            else if (request.ReminderMinutesBefore.HasValue)
+            {
+                activity.ReminderMinutesBefore =
+                    request.ReminderMinutesBefore.Value;
+            }
+
+            var reminderConfigurationChanged =
+                request.ReminderMinutesBefore.HasValue ||
+                request.DueDateUtc.HasValue ||
+                request.AssignedToUserId.HasValue;
+
+            if (request.ClearReminder ||
+                !activity.ReminderMinutesBefore.HasValue)
+            {
+                activity.ReminderStatus = null;
+                activity.ReminderScheduledAtUtc = null;
+                activity.ReminderSentAtUtc = null;
+            }
+            else if (reminderConfigurationChanged && !activity.IsCompleted)
+            {
+                activity.ReminderStatus = ReminderStatus.Pending;
+
+                activity.ReminderScheduledAtUtc =
+                    activity.DueDateUtc!.Value.AddMinutes(
+                        -activity.ReminderMinutesBefore.Value);
+
+                activity.ReminderSentAtUtc = null;
+            }
 
             activity.UpdatedAtUtc = DateTime.UtcNow;
 
@@ -64,11 +162,17 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
                 Description = activity.Description,
                 DueDateUtc = activity.DueDateUtc,
                 IsCompleted = activity.IsCompleted,
+                CompletedAtUtc = activity.CompletedAtUtc,
                 LeadId = activity.LeadId,
                 ContactId = activity.ContactId,
                 DealId = activity.DealId,
                 CreatedAtUtc = activity.CreatedAtUtc,
-                UpdatedAtUtc = activity.UpdatedAtUtc
+                UpdatedAtUtc = activity.UpdatedAtUtc,
+                AssignedToUserId = activity.AssignedToUserId,
+                ReminderMinutesBefore = activity.ReminderMinutesBefore,
+                ReminderScheduledAtUtc = activity.ReminderScheduledAtUtc,
+                ReminderSentAtUtc = activity.ReminderSentAtUtc,
+                ReminderStatus = activity.ReminderStatus
             };
         }
     }

@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using MyLeads.Crm.Application.Interfaces;
 using MyLeads.Crm.Domain.Entities;
+using MyLeads.Crm.Domain.Enums;
 using MyLeads.Crm.Infrastructure.Persistence;
 using System;
 using System.Collections.Generic;
@@ -72,6 +73,48 @@ namespace MyLeads.Crm.Infrastructure.Repositories
           CancellationToken cancellationToken = default)
         {
             await context.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task<List<Activity>> GetDueRemindersAsync(
+            DateTime nowUtc,
+            int batchSize,
+            CancellationToken cancellationToken = default)
+        {
+            return await context.Activities
+                .Where(a =>
+                    a.ReminderStatus == ReminderStatus.Pending &&
+                    a.ReminderScheduledAtUtc <= nowUtc &&
+                    !a.IsCompleted &&
+                    !a.IsDeleted)
+                .OrderBy(a => a.ReminderScheduledAtUtc)
+                .Take(batchSize)
+                .ToListAsync(cancellationToken);
+        }
+
+        //for now one worker instance - future more than one worker isntance , do here atomic database claimint
+        public async Task<List<Activity>> ClaimDueRemindersAsync(
+             DateTime nowUtc,
+             int batchSize,
+             CancellationToken cancellationToken = default)
+        {
+            var reminders = await context.Activities
+                .Where(a =>
+                    a.ReminderStatus == ReminderStatus.Pending &&
+                    a.ReminderScheduledAtUtc <= nowUtc &&
+                    !a.IsCompleted &&
+                    !a.IsDeleted)
+                .OrderBy(a => a.ReminderScheduledAtUtc)
+                .Take(batchSize)
+                .ToListAsync(cancellationToken);
+
+            foreach (var reminder in reminders)
+            {
+                reminder.ReminderStatus = ReminderStatus.Processing;
+            }
+
+            await context.SaveChangesAsync(cancellationToken);
+
+            return reminders;
         }
     }
 }
