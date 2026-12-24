@@ -1,4 +1,5 @@
-﻿using MyLeads.Crm.Application.Interfaces;
+﻿using MyLeads.Crm.Application.DTOs.Common;
+using MyLeads.Crm.Application.Interfaces;
 using MyLeads.Crm.Domain.Entities;
 using System;
 using System.Collections.Generic;
@@ -9,9 +10,11 @@ namespace MyLeads.Crm.Application.Features.Notifications.Queries
     public class GetNotifications(
         INotificationRepository notificationRepository)
     {
-        public async Task<List<Notification>> ExecuteAsync(
+        public async Task<PagedResponse<Notification>> ExecuteAsync(
            Guid companyId,
            Guid userId,
+           int pageNumber,
+           int pageSize,
            CancellationToken cancellationToken = default)
         {
             if (companyId == Guid.Empty)
@@ -20,10 +23,14 @@ namespace MyLeads.Crm.Application.Features.Notifications.Queries
             if (userId == Guid.Empty)
                 throw new ArgumentException("User ID is required.");
 
+            if (pageNumber < 1)
+                throw new ArgumentException("Page number must be at least 1.");
 
             return await notificationRepository.GetByUserAsync(
                 companyId,
                 userId,
+                pageNumber,
+                pageSize,
                 cancellationToken);
         }
     }

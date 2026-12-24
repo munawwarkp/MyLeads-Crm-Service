@@ -11,7 +11,8 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
         IActivityRepository activityRepository,
         ILeadRepository leadRepository,
         IDealRepository dealRepository,
-        IContactRepository contactRepository)
+        IContactRepository contactRepository,
+        IReminderJobScheduler reminderJobScheduler)
     {
         public async Task<ActivityResponse> ExecuteAsync(
            CreateActivityRequest request,
@@ -121,6 +122,14 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
             await activityRepository.AddAsync(activity, cancellationToken);
 
             await activityRepository.SaveChangesAsync(cancellationToken);
+
+            if (activity.ReminderScheduledAtUtc.HasValue)
+            {
+                await reminderJobScheduler.ScheduleAsync(
+                    activity.Id,
+                    activity.CompanyId,
+                    activity.ReminderScheduledAtUtc.Value);
+            }
 
             return new ActivityResponse
             {

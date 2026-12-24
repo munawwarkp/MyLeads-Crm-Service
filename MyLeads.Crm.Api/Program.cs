@@ -1,6 +1,13 @@
+using Hangfire;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using MyLeads.Crm.Api.BackgroundJobs;
+using MyLeads.Crm.Api.Hubs;
+using MyLeads.Crm.Api.Services;
 using MyLeads.Crm.Application.Features.Activities.Commands;
+using MyLeads.Crm.Application.Features.Activities.Events;
 using MyLeads.Crm.Application.Features.Activities.Queries;
 using MyLeads.Crm.Application.Features.Contacts.Commands;
 using MyLeads.Crm.Application.Features.Contacts.Queries;
@@ -9,14 +16,28 @@ using MyLeads.Crm.Application.Features.Deals.Queries;
 using MyLeads.Crm.Application.Features.Lead.Commands;
 using MyLeads.Crm.Application.Features.Leads.Commands;
 using MyLeads.Crm.Application.Features.Leads.Queries;
+using MyLeads.Crm.Application.Features.Notifications.Commands;
 using MyLeads.Crm.Application.Features.Notifications.Queries;
 using MyLeads.Crm.Application.Features.Pipelines.Commands;
 using MyLeads.Crm.Application.Features.Pipelines.Queries;
 using MyLeads.Crm.Application.Interfaces;
+using MyLeads.Crm.Infrastructure.Messaging;
 using MyLeads.Crm.Infrastructure.Persistence;
 using MyLeads.Crm.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddHangfire(configuration =>
+{
+    configuration
+        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+        .UseSimpleAssemblyNameTypeSerializer()
+        .UseRecommendedSerializerSettings()
+        .UseSqlServerStorage(
+            builder.Configuration.GetConnectionString("DefaultConnection"));
+});
+
+builder.Services.AddHangfireServer();
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -69,6 +90,17 @@ builder.Services.AddScoped<DeleteActivity>();
 
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<GetNotifications>();
+builder.Services.AddScoped<MarkNotificationAsRead>();
+builder.Services.AddScoped<GetUnreadNotificationCount>();
+builder.Services.AddScoped<NotificationPushService>();
+
+builder.Services.Configure<RabbitMqOptions>(
+    builder.Configuration.GetSection("RabbitMQ"));
+builder.Services.AddScoped<IActivityReminderEventPublisher, RabbitMqActivityReminderEventPublisher>();
+builder.Services.AddSingleton<RabbitMqConnectionFactory>();
+builder.Services.AddHostedService<ActivityReminderConsumer>();
+builder.Services.AddScoped<IReminderJobScheduler, HangfireReminderJobScheduler>();
+
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -77,7 +109,75 @@ builder.Services.AddControllers()
             new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
 
+builder.Services.AddSignalR();
+
+var jwtSettings = builder.Configuration.GetSection("Jwt");
+
+var secretKey = Convert.FromBase64String(
+    jwtSettings["SecretKey"]!);
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtSettings["Issuer"],
+
+            ValidateAudience = true,
+            ValidAudience = jwtSettings["Audience"],
+
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(secretKey),
+
+            ValidateLifetime = true
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+
+                // Only apply this to requests targeting your SignalR hub
+                var path = context.HttpContext.Request.Path;
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    path.StartsWithSegments("/hubs/notifications"))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+//We don't want the ordinary Authentication token to access company-specific CRM resources.
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("CompanyAccessOnly", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+
+        policy.RequireClaim("TokenType", "CompanyAccess");
+
+        policy.RequireClaim("CompanyId");
+    });
+});
+
 var app = builder.Build();
+
+//recurringjob - hangfire
+
+//var recurringJobManager =
+//    app.Services.GetRequiredService<IRecurringJobManager>();
+
+//recurringJobManager.AddOrUpdate<ReminderProcessingJob>(
+//    "process-activity-reminders",
+//    job => job.ExecuteAsync(CancellationToken.None),
+//    Cron.Minutely);
+
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -87,8 +187,17 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 
 app.MapControllers();
+app.UseHangfireDashboard();
+
+//exposes the hub at this url
+//react frontend will connnect to this endpoint later
+app.MapHub<NotificationsHub>("/hubs/notifications");
+
 app.MapGet("/health", () =>
 {
     return Results.Ok(new
