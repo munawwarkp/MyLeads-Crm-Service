@@ -125,10 +125,12 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
 
             if (activity.ReminderScheduledAtUtc.HasValue)
             {
-                await reminderJobScheduler.ScheduleAsync(
-                    activity.Id,
-                    activity.CompanyId,
-                    activity.ReminderScheduledAtUtc.Value);
+                 activity.ReminderJobId = await reminderJobScheduler.ScheduleAsync(
+                        activity.Id,
+                        activity.CompanyId,
+                        activity.ReminderScheduledAtUtc.Value);
+
+                await activityRepository.SaveChangesAsync(cancellationToken);
             }
 
             return new ActivityResponse

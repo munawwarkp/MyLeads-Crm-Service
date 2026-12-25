@@ -65,6 +65,9 @@ namespace MyLeads.Crm.Infrastructure.Migrations
                     b.Property<Guid?>("LeadId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ReminderJobId")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("ReminderMinutesBefore")
                         .HasColumnType("int");
 

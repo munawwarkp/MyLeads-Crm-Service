@@ -6,7 +6,8 @@ using System.Text;
 namespace MyLeads.Crm.Application.Features.Activities.Commands
 {
     public class DeleteActivity(
-        IActivityRepository activityRepository)
+        IActivityRepository activityRepository,
+        IReminderJobScheduler reminderJobScheduler)
     {
         public async Task<bool> ExecuteAsync(
            Guid activityId,
@@ -30,6 +31,12 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
             activity.IsDeleted = true;
             activity.DeletedAtUtc = DateTime.UtcNow;
             activity.UpdatedAtUtc = DateTime.UtcNow;
+
+            if (!string.IsNullOrEmpty(activity.ReminderJobId))
+            {
+                await reminderJobScheduler.CancelAsync(activity.ReminderJobId);
+                activity.ReminderJobId = null;
+            }
 
             await activityRepository.SaveChangesAsync(cancellationToken);
 

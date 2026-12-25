@@ -8,7 +8,8 @@ using System.Text;
 namespace MyLeads.Crm.Application.Features.Activities.Commands
 {
     public class UpdateActivity(
-        IActivityRepository activityRepository)
+        IActivityRepository activityRepository,
+        IReminderJobScheduler reminderJobScheduler)
     {
         public async Task<ActivityResponse?> ExecuteAsync(
            Guid activityId,
@@ -32,6 +33,8 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
 
             if (activity is null)
                 return null;
+
+            var existingReminderJobId = activity.ReminderJobId;
 
             // Determine the final values after applying this update.
             var reminderMinutesBefore = request.ClearReminder
@@ -130,7 +133,9 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
             var reminderConfigurationChanged =
                 request.ReminderMinutesBefore.HasValue ||
                 request.DueDateUtc.HasValue ||
-                request.AssignedToUserId.HasValue;
+                request.AssignedToUserId.HasValue ||
+                request.ClearReminder ||
+                request.IsCompleted.HasValue;
 
             if (request.ClearReminder ||
                 !activity.ReminderMinutesBefore.HasValue)
@@ -153,6 +158,29 @@ namespace MyLeads.Crm.Application.Features.Activities.Commands
             activity.UpdatedAtUtc = DateTime.UtcNow;
 
             await activityRepository.SaveChangesAsync(cancellationToken);
+
+            if (reminderConfigurationChanged &&
+                !string.IsNullOrEmpty(existingReminderJobId))
+            {
+                await reminderJobScheduler.CancelAsync(existingReminderJobId);
+
+                activity.ReminderJobId = null;
+            }
+
+            if (reminderConfigurationChanged &&
+                !activity.IsCompleted &&
+                activity.ReminderScheduledAtUtc.HasValue)
+            {
+                activity.ReminderJobId = await reminderJobScheduler.ScheduleAsync(
+                    activity.Id,
+                    activity.CompanyId,
+                    activity.ReminderScheduledAtUtc.Value);
+            }
+
+            if (reminderConfigurationChanged)
+            {
+                await activityRepository.SaveChangesAsync(cancellationToken);
+            }
 
             return new ActivityResponse
             {

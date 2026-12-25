@@ -6,9 +6,12 @@ namespace MyLeads.Crm.Application.Interfaces
 {
     public interface IReminderJobScheduler
     {
-        Task ScheduleAsync(
-        Guid activityId,
-        Guid companyId,
-        DateTime reminderAtUtc);
+        Task<string> ScheduleAsync(
+            Guid activityId,
+            Guid companyId,
+            DateTime reminderAtUtc);
+
+        Task CancelAsync(string jobId);
+
     }
 }

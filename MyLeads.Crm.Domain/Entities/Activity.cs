@@ -45,6 +45,7 @@ namespace MyLeads.Crm.Domain.Entities
 
         public DateTime? ReminderSentAtUtc { get; set; }
         public ReminderStatus? ReminderStatus { get; set; }
+        public string? ReminderJobId { get; set; }
     }
 
 }
