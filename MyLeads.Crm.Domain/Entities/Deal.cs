@@ -30,5 +30,7 @@ namespace MyLeads.Crm.Domain.Entities
 
         public bool IsDeleted { get; set; }
         public DateTime? DeletedAtUtc { get; set; }
+
+        public Guid? AssignedToUserId { get; set; }
     }
 }

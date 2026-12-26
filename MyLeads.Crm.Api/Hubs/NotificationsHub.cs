@@ -1,9 +1,12 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using System.Reflection.Metadata;
 using System.Security.Claims;
 
 namespace MyLeads.Crm.Api.Hubs
 {
+    //handles SignalR connections and adds users to company-specific groups.
+
     [Authorize(Policy = "CompanyAccessOnly")]
     public class NotificationsHub: Hub
     {
@@ -23,6 +26,8 @@ namespace MyLeads.Crm.Api.Hubs
             }
 
             var groupName = $"company:{companyId}:user:{userId}";
+
+            Console.WriteLine($"SignalR connected to group: {groupName}");
 
             await Groups.AddToGroupAsync(
                 Context.ConnectionId,

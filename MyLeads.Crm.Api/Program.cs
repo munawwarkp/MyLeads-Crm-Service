@@ -92,7 +92,7 @@ builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<GetNotifications>();
 builder.Services.AddScoped<MarkNotificationAsRead>();
 builder.Services.AddScoped<GetUnreadNotificationCount>();
-builder.Services.AddScoped<NotificationPushService>();
+builder.Services.AddScoped<INotificationPushService, NotificationPushService>();
 
 builder.Services.Configure<RabbitMqOptions>(
     builder.Configuration.GetSection("RabbitMQ"));

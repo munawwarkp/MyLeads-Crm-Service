@@ -16,7 +16,7 @@ namespace MyLeads.Crm.Api.Controllers
         DeleteActivity deleteActivity) : ControllerBase
     {
         private readonly Guid companyId =
-          Guid.Parse("11111111-1111-1111-1111-111111111111");
+          Guid.Parse("e1325268-636f-44c3-87df-438d6c540534");
 
         [HttpPost]
         public async Task<IActionResult> Create(

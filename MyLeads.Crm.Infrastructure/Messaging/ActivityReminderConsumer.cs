@@ -60,11 +60,34 @@ namespace MyLeads.Crm.Infrastructure.Messaging
 
                     var message = Encoding.UTF8.GetString(args.Body.ToArray());
 
-                    var reminderEvent = JsonSerializer.Deserialize<ReminderDueEvent>(message);
+                    //var reminderEvent = JsonSerializer.Deserialize<ReminderDueEvent>(message);
+
+                    ReminderDueEvent? reminderEvent;
+
+                    //later introduce a dead letter queue
+                    try
+                    {
+                        reminderEvent = JsonSerializer.Deserialize<ReminderDueEvent>(message);
+                    }
+                    catch (JsonException ex)
+                    {
+                        logger.LogWarning(ex, "Received an invalid reminder event.");
+
+                        await _channel.BasicAckAsync(
+                            args.DeliveryTag,
+                            multiple: false);
+
+                        return;
+                    }
 
                     if (reminderEvent is null)
                     {
                         logger.LogWarning("Received an invalid reminder event.");
+
+                        await _channel.BasicAckAsync(
+                             args.DeliveryTag,
+                             multiple: false);
+
                         return;
                     }
 
@@ -75,6 +98,9 @@ namespace MyLeads.Crm.Infrastructure.Messaging
 
                     var notificationRepository = scope.ServiceProvider
                      .GetRequiredService<INotificationRepository>();
+
+                    var notificationPushService =
+                        scope.ServiceProvider.GetRequiredService<INotificationPushService>();
 
                     var activity = await activityRepository.GetByIdAsync(
                         reminderEvent.ActivityId,
@@ -107,12 +133,13 @@ namespace MyLeads.Crm.Infrastructure.Messaging
 
                     if (activity.AssignedToUserId is null)
                     {
+                        activity.ReminderStatus = ReminderStatus.Failed;
+
+                        await activityRepository.SaveChangesAsync();
+
                         await _channel.BasicAckAsync(
                             args.DeliveryTag,
                             multiple: false);
-
-                        activity.ReminderStatus = ReminderStatus.Failed;
-
 
                         return;
                     }
@@ -133,8 +160,25 @@ namespace MyLeads.Crm.Infrastructure.Messaging
 
                     activity.ReminderStatus = ReminderStatus.Sent;
                     activity.ReminderSentAtUtc = DateTime.UtcNow;
+                    activity.ReminderJobId = null;
 
                     await notificationRepository.SaveChangesAsync();
+
+                    //send the notification through signalR
+                    try
+                    {
+                        await notificationPushService.SendNotificationAsync(
+                            activity.CompanyId,
+                            activity.AssignedToUserId.Value,
+                            notification);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(
+                            ex,
+                            "Failed to push reminder notification through SignalR for activity {ActivityId}.",
+                            activity.Id);
+                    }
 
                     await _channel.BasicAckAsync(
                         args.DeliveryTag,

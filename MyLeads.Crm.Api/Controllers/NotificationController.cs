@@ -13,10 +13,10 @@ namespace MyLeads.Crm.Api.Controllers
         GetUnreadNotificationCount getUnreadNotificationCount) : ControllerBase
     {
         private readonly Guid companyId =
-         Guid.Parse("11111111-1111-1111-1111-111111111111");
+         Guid.Parse("E1325268-636F-44C3-87DF-438D6C540534");
 
         private readonly Guid userId =
-            Guid.Parse("44444444-4444-4444-4444-444444444444");
+            Guid.Parse("6D3EC8DB-3AC3-4CFC-B6EF-772B829EAA95"); //user test@company.com
 
         //local tsting , acceptin companyid and userid from authenticated claims
 
