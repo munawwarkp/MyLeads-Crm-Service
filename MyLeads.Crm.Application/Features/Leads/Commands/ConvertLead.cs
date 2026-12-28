@@ -18,6 +18,8 @@ namespace MyLeads.Crm.Application.Features.Leads.Commands
             Guid leadId,
             ConvertLeadRequest request,
             Guid companyId,
+            Guid userId,
+            bool canViewAll,
             CancellationToken cancellationToken = default)
         {
             if (leadId == Guid.Empty)
@@ -52,6 +54,12 @@ namespace MyLeads.Crm.Application.Features.Leads.Commands
             if (lead.IsConverted)
                 throw new InvalidOperationException(
                     "This Lead has already been converted into a Deal.");
+
+            if (!canViewAll && lead.AssignedToUserId != userId)
+            {
+                throw new UnauthorizedAccessException(
+                    "You can only convert Leads assigned to you.");
+            }
 
             var pipeline = await pipelineRepository.GetByIdAsync(
                 request.PipelineId,
@@ -117,7 +125,8 @@ namespace MyLeads.Crm.Application.Features.Leads.Commands
                 PipelineStageId = request.PipelineStageId,
                 ExpectedCloseDate = request.ExpectedCloseDate,
                 CreatedAtUtc = DateTime.UtcNow,
-                ContactId = contact.Id
+                ContactId = contact.Id,
+                AssignedToUserId = lead.AssignedToUserId
             };
 
             await dealRepository.CreateAsync(deal, cancellationToken);

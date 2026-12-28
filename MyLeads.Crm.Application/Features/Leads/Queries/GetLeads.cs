@@ -12,6 +12,7 @@ namespace MyLeads.Crm.Application.Features.Leads.Queries
     {
         public async Task<PagedResponse<LeadResponse>> ExecuteAsync(
             Guid companyId,
+            Guid? userId,
             int pageNumber, 
             int pageSize,
             string? search = null,
@@ -30,6 +31,7 @@ namespace MyLeads.Crm.Application.Features.Leads.Queries
 
             var (leads, totalCount) = await leadRepository.GetAllAsync(
                companyId,
+               userId,
                pageNumber,
                pageSize,
                search,

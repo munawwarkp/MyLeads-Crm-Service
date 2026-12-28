@@ -24,6 +24,7 @@ using MyLeads.Crm.Application.Interfaces;
 using MyLeads.Crm.Infrastructure.Messaging;
 using MyLeads.Crm.Infrastructure.Persistence;
 using MyLeads.Crm.Infrastructure.Repositories;
+using MyLeads.Crm.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -63,6 +64,7 @@ builder.Services.AddScoped<GetLeads>();
 builder.Services.AddScoped<UpdateLead>();
 builder.Services.AddScoped<DeleteLead>();
 builder.Services.AddScoped<ConvertLead>();
+builder.Services.AddScoped<AssignLead>();
 
 builder.Services.AddScoped<IDealRepository, DealRepository>();
 builder.Services.AddScoped<CreateDeal>();
@@ -164,7 +166,79 @@ builder.Services.AddAuthorization(options =>
 
         policy.RequireClaim("CompanyId");
     });
+
+    options.AddPolicy("Leads.ViewAssigned", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("TokenType", "CompanyAccess");
+        policy.RequireClaim("CompanyId");
+        policy.RequireClaim("permission", "Leads.ViewAssigned");
+    });
+
+    options.AddPolicy("Leads.ViewAll", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("TokenType", "CompanyAccess");
+        policy.RequireClaim("CompanyId");
+        policy.RequireClaim("permission", "Leads.ViewAll");
+    });
+
+    options.AddPolicy("Leads.Assign", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("TokenType", "CompanyAccess");
+        policy.RequireClaim("CompanyId");
+        policy.RequireClaim("permission", "Leads.Assign");
+    });
+
+    options.AddPolicy("Deals.ViewAssigned", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("TokenType", "CompanyAccess");
+        policy.RequireClaim("CompanyId");
+        policy.RequireClaim("permission", "Deals.ViewAssigned");
+    });
+
+    options.AddPolicy("Deals.ViewAll", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("TokenType", "CompanyAccess");
+        policy.RequireClaim("CompanyId");
+        policy.RequireClaim("permission", "Deals.ViewAll");
+    });
+
+    options.AddPolicy("Deals.Assign", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("TokenType", "CompanyAccess");
+        policy.RequireClaim("CompanyId");
+        policy.RequireClaim("permission", "Deals.Assign");
+    });
+
+    options.AddPolicy("Leads.Convert", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("TokenType", "CompanyAccess");
+        policy.RequireClaim("CompanyId");
+
+        policy.RequireAssertion(context =>
+            context.User.HasClaim("permission", "Leads.ViewAll") ||
+            context.User.HasClaim("permission", "Leads.ViewAssigned"));
+    });
 });
+
+builder.Services.AddHttpClient<IIdentityMembershipClient, IdentityMembershipClient>(
+    (serviceProvider, client) =>
+    {
+        var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+
+        var baseUrl = configuration["IdentityService:BaseUrl"];
+        var apiKey = configuration["IdentityService:ApiKey"];
+
+        client.BaseAddress = new Uri(baseUrl!);
+        client.DefaultRequestHeaders.Add("X-Internal-Api-Key", apiKey);
+        client.Timeout = TimeSpan.FromSeconds(10);
+    });
 
 var app = builder.Build();
 

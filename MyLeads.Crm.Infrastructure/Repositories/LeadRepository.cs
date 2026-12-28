@@ -32,6 +32,7 @@ namespace MyLeads.Crm.Infrastructure.Repositories
 
         public async Task<(List<Lead> Items, int TotalCount)> GetAllAsync(
             Guid companyId,
+            Guid? userId,
             int pageNumber,
             int pageSize,
             string? search = null,
@@ -61,6 +62,11 @@ namespace MyLeads.Crm.Infrastructure.Repositories
             if (stageId.HasValue)
             {
                 query = query.Where(l => l.PipelineStageId == stageId.Value);
+            }
+
+            if (userId.HasValue)
+            {
+                query = query.Where(x => x.AssignedToUserId == userId.Value);
             }
 
             var totalCount = await query.CountAsync(cancellationToken);

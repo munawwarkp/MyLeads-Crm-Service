@@ -18,6 +18,7 @@ namespace MyLeads.Crm.Application.Interfaces
 
         Task<(List<Lead> Items, int TotalCount)> GetAllAsync(
             Guid companyId,
+            Guid? userId,
             int pageNumber, 
             int pageSize,
             string? search = null,
