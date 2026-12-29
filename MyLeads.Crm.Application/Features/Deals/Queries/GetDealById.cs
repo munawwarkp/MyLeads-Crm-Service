@@ -32,7 +32,10 @@ namespace MyLeads.Crm.Application.Features.Deals.Queries
                 PipelineStageId = deal.PipelineStageId,
                 ExpectedCloseDate = deal.ExpectedCloseDate,
                 CreatedAtUtc = deal.CreatedAtUtc,
-                ContactId = deal.ContactId
+                ContactId = deal.ContactId,
+                Outcome = deal.Outcome,
+                LostReason = deal.LostReason,
+                ClosedAtUtc = deal.ClosedAtUtc
             };
         }
     }

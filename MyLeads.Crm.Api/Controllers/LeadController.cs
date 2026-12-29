@@ -225,23 +225,6 @@ namespace MyLeads.Crm.Api.Controllers
         }
 
 
-
-        private (Guid CompanyId, Guid UserId) GetCurrentUserContext()
-        {
-            var companyId = Guid.Parse(
-                User.FindFirst("CompanyId")!.Value);
-
-            //var userId = Guid.Parse(
-            //    User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-
-            var userId = Guid.Parse(
-    User.FindFirst("sub")?.Value
-    ?? User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-
-            return (companyId, userId);
-        }
-
-
         [HttpPut("{id:guid}/assign")]
         [Authorize(Policy = "Leads.Assign")]
         public async Task<IActionResult> Assign(
@@ -278,6 +261,26 @@ namespace MyLeads.Crm.Api.Controllers
             {
                 return Conflict(new { message = ex.Message });
             }
+        }
+
+
+
+
+
+
+        private (Guid CompanyId, Guid UserId) GetCurrentUserContext()
+        {
+            var companyId = Guid.Parse(
+                User.FindFirst("CompanyId")!.Value);
+
+            //var userId = Guid.Parse(
+            //    User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            var userId = Guid.Parse(
+                User.FindFirst("sub")?.Value
+                ?? User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            return (companyId, userId);
         }
 
     }

@@ -56,6 +56,8 @@ builder.Services.AddScoped<IPipelineRepository, PipelineRepository>();
 builder.Services.AddScoped<GetPipelines>();
 builder.Services.AddScoped<GetPipelineById>();
 builder.Services.AddScoped<UpdatePipeline>();
+builder.Services.AddScoped<CreatePipelineStage>();
+builder.Services.AddScoped<GetPipelineStages>();
 
 builder.Services.AddScoped<ILeadRepository, LeadRepository>();
 builder.Services.AddScoped<CreateLead>();
@@ -75,6 +77,7 @@ builder.Services.AddScoped<DeleteDeal>();
 builder.Services.AddScoped<GetDealStageHistory>();
 builder.Services.AddScoped<ReopenDeal>();
 builder.Services.AddScoped<GetDealReopenHistory>();
+builder.Services.AddScoped<AssignDeal>();
 
 builder.Services.AddScoped<IContactRepository, ContactRepository>();
 builder.Services.AddScoped<CreateContact>();

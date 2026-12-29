@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using MyLeads.Crm.Application.DTOs;
 using MyLeads.Crm.Application.Features.Deals.Commands;
 using MyLeads.Crm.Application.Features.Deals.Queries;
 using MyLeads.Crm.Application.Features.Leads.Commands;
 using MyLeads.Crm.Domain.Entities;
+using System.Security.Claims;
 
 namespace MyLeads.Crm.Api.Controllers
 {
@@ -18,16 +20,19 @@ namespace MyLeads.Crm.Api.Controllers
         DeleteDeal deleteDeal,
         GetDealStageHistory getDealStageHistory,
         ReopenDeal reopenDeal,
-        GetDealReopenHistory getDealReopenHistory) : ControllerBase
+        GetDealReopenHistory getDealReopenHistory,
+        AssignDeal assignDeal) : ControllerBase
     {
-        private readonly Guid companyId =
-           Guid.Parse("11111111-1111-1111-1111-111111111111");
+        //private readonly Guid companyId =
+        //   Guid.Parse("11111111-1111-1111-1111-111111111111");
 
         [HttpPost]
         public async Task<IActionResult> Create(
            CreateDealRequest request,
            CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await createDeal.ExecuteAsync(
@@ -55,6 +60,8 @@ namespace MyLeads.Crm.Api.Controllers
             Guid id,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             var result = await getDealById.ExecuteAsync(
                 id,
                 companyId,
@@ -75,13 +82,20 @@ namespace MyLeads.Crm.Api.Controllers
             [FromQuery] Guid? stageId = null,
             CancellationToken cancellationToken = default)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
+            var canViewAll = User.HasClaim("permission", "Deals.ViewAll");
+
+            Guid? assignedUserId = canViewAll ? null : userId;
+
             try
             {
                 var result = await getDeals.ExecuteAsync(
                     companyId,
+                    assignedUserId,
                     pageNumber,
                     pageSize,
-                     search,
+                    search,
                     pipelineId,
                     stageId,
                     cancellationToken);
@@ -100,6 +114,8 @@ namespace MyLeads.Crm.Api.Controllers
             UpdateDealRequest request,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await updateDeal.ExecuteAsync(
@@ -130,6 +146,8 @@ namespace MyLeads.Crm.Api.Controllers
            CancellationToken cancellationToken)
         {
 
+            var (companyId, userId) = GetCurrentUserContext();
+
             var deleted = await deleteDeal.ExecuteAsync(
                 id,
                 companyId,
@@ -147,6 +165,8 @@ namespace MyLeads.Crm.Api.Controllers
             Guid id,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await getDealStageHistory.ExecuteAsync(
@@ -167,11 +187,14 @@ namespace MyLeads.Crm.Api.Controllers
         }
 
         [HttpPost("{id:guid}/reopen")]
+        [Authorize(Policy = "Deals.ViewAll")]
         public async Task<IActionResult> Reopen(
             Guid id,
             ReOpenDealRequest request,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await reopenDeal.ExecuteAsync(
@@ -200,6 +223,8 @@ namespace MyLeads.Crm.Api.Controllers
             Guid id,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await getDealReopenHistory.ExecuteAsync(
@@ -218,5 +243,62 @@ namespace MyLeads.Crm.Api.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
+
+        [HttpPut("{id:guid}/assign")]
+        [Authorize(Policy = "Deals.Assign")]
+        public async Task<IActionResult> Assign(
+            Guid id,
+            AssignDealRequest request,
+            CancellationToken cancellationToken)
+        {
+            var (companyId, userId) = GetCurrentUserContext();
+
+            try
+            {
+                var assigned = await assignDeal.ExecuteAsync(
+                    id,
+                    request,
+                    companyId,
+                    cancellationToken);
+
+                if (!assigned)
+                    return NotFound();
+
+                return NoContent();
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (HttpRequestException)
+            {
+                return StatusCode(
+                    StatusCodes.Status503ServiceUnavailable,
+                    new { message = "Identity service is currently unavailable." });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+
+
+        private (Guid CompanyId, Guid UserId) GetCurrentUserContext()
+        {
+            var companyId = Guid.Parse(
+                User.FindFirst("CompanyId")!.Value);
+
+            //var userId = Guid.Parse(
+            //    User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            var userId = Guid.Parse(
+                User.FindFirst("sub")?.Value
+                ?? User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            return (companyId, userId);
+        }
+
     }
 }

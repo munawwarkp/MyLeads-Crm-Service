@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MyLeads.Crm.Application.DTOs;
 using MyLeads.Crm.Application.Features.Contacts.Commands;
 using MyLeads.Crm.Application.Features.Contacts.Queries;
+using System.Security.Claims;
 
 namespace MyLeads.Crm.Api.Controllers
 {
@@ -15,14 +16,15 @@ namespace MyLeads.Crm.Api.Controllers
         UpdateContact updateContact,
         DeleteContact deleteContact) : ControllerBase
     {
-        private readonly Guid companyId =
-          Guid.Parse("11111111-1111-1111-1111-111111111111");
+      
 
         [HttpPost]
         public async Task<IActionResult> Create(
             CreateContactRequest request,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await createContact.ExecuteAsync(
@@ -46,6 +48,8 @@ namespace MyLeads.Crm.Api.Controllers
             Guid id,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             var result = await getContactById.ExecuteAsync(
                 id,
                 companyId,
@@ -59,13 +63,29 @@ namespace MyLeads.Crm.Api.Controllers
 
         [HttpGet]
         public async Task<IActionResult> GetAll(
-            CancellationToken cancellationToken)
+             [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            [FromQuery] string? search = null,
+            CancellationToken cancellationToken = default)
         {
-            var result = await getAllContacts.ExecuteAsync(
-                companyId,
-                cancellationToken);
+            var (companyId, userId) = GetCurrentUserContext();
 
-            return Ok(result);
+            try
+            {
+                var result = await getAllContacts.ExecuteAsync(
+                  companyId,
+                  pageNumber, 
+                  pageSize,
+                  search,
+                  cancellationToken);
+
+                return Ok(result);
+            }
+            catch(ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+          
         }
 
         [HttpPut("{id:guid}")]
@@ -74,6 +94,8 @@ namespace MyLeads.Crm.Api.Controllers
             UpdateContactRequest request,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await updateContact.ExecuteAsync(
@@ -98,6 +120,8 @@ namespace MyLeads.Crm.Api.Controllers
             Guid id,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await deleteContact.ExecuteAsync(
@@ -114,6 +138,38 @@ namespace MyLeads.Crm.Api.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
+        }
+
+        private (Guid CompanyId, Guid UserId) GetCurrentUserContext()
+        {
+            //var companyId = Guid.Parse(
+            //    User.FindFirst("CompanyId")!.Value);
+
+            ////var userId = Guid.Parse(
+            ////    User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            //var userId = Guid.Parse(
+            //    User.FindFirst("sub")?.Value
+            //    ?? User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            //return (companyId, userId);
+
+
+            var companyIdClaim = User.FindFirst("CompanyId")?.Value;
+
+            var userIdClaim = User.FindFirst("sub")?.Value
+                ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (companyIdClaim == null)
+                throw new UnauthorizedAccessException("CompanyId claim is missing.");
+
+            if (userIdClaim == null)
+                throw new UnauthorizedAccessException("UserId claim is missing.");
+
+            var companyId = Guid.Parse(companyIdClaim);
+            var userId = Guid.Parse(userIdClaim);
+
+            return (companyId, userId);
         }
     }
 }

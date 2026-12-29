@@ -1,4 +1,5 @@
-﻿using System;
+﻿using MyLeads.Crm.Domain.Enums;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -32,5 +33,12 @@ namespace MyLeads.Crm.Domain.Entities
         public DateTime? DeletedAtUtc { get; set; }
 
         public Guid? AssignedToUserId { get; set; }
+
+        //public StageOutcome Outcome { get; set; } = StageOutcome.None;
+
+        public DealOutcome Outcome { get; set; }
+        public string? LostReason { get; set; }
+
+        public DateTime? ClosedAtUtc { get; set; }
     }
 }

@@ -40,6 +40,10 @@ namespace MyLeads.Crm.Infrastructure.Persistence.Configurations
                     "[DisplayOrder] >= 0");
 
             });
+
+            builder.Property(s => s.DealOutcome)
+                .HasConversion<string>()
+                .HasMaxLength(20);
         }
     }
 }

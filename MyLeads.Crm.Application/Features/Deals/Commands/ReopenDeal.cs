@@ -1,6 +1,7 @@
 ﻿using MyLeads.Crm.Application.DTOs;
 using MyLeads.Crm.Application.Interfaces;
 using MyLeads.Crm.Domain.Entities;
+using MyLeads.Crm.Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -69,6 +70,12 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
             var previousStageId = deal.PipelineStageId;
 
             deal.PipelineStageId = request.TargetStageId;
+
+            // Reset closing information
+            deal.Outcome = DealOutcome.Open;
+            deal.LostReason = null;
+            deal.ClosedAtUtc = null;
+
             deal.UpdatedAtUtc = DateTime.UtcNow;
 
             var stageHistory = new DealStageHistory
@@ -112,7 +119,10 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
                 PipelineId = deal.PipelineId,
                 PipelineStageId = deal.PipelineStageId,
                 ExpectedCloseDate = deal.ExpectedCloseDate,
-                CreatedAtUtc = deal.CreatedAtUtc
+                CreatedAtUtc = deal.CreatedAtUtc,
+                Outcome = deal.Outcome,
+                LostReason = deal.LostReason,
+                ClosedAtUtc = deal.ClosedAtUtc
             };
 
 

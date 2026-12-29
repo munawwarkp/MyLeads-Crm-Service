@@ -20,6 +20,28 @@ namespace MyLeads.Crm.Infrastructure.Repositories
                 .Select(p => p.Type)
                 .ToListAsync(cancellationToken);
 
+
+            var existingDealStages = await context.PipelineStages
+    .Where(s =>
+        s.Pipeline.CompanyId == companyId &&
+        s.Pipeline.Type == PipelineType.Deal &&
+        s.Pipeline.IsDefault &&
+        s.IsFinal)
+    .ToListAsync(cancellationToken);
+
+            foreach (var stage in existingDealStages)
+            {
+                if (stage.Name == "Won")
+                {
+                    stage.DealOutcome = DealOutcome.Won;
+                }
+                else if (stage.Name == "Lost")
+                {
+                    stage.DealOutcome = DealOutcome.Lost;
+                }
+            }
+
+
             var pipelinesToCreate = new List<Pipeline>();
 
             if (!existingPipelines.Contains(PipelineType.Lead))
@@ -32,15 +54,15 @@ namespace MyLeads.Crm.Infrastructure.Repositories
                 pipelinesToCreate.Add(CreateDealPipeline(companyId));
             }
 
-            if (pipelinesToCreate.Count == 0)
-                return;
-
-
-            await context.Pipelines.AddRangeAsync(
-                pipelinesToCreate,
-                cancellationToken);
+            if (pipelinesToCreate.Count > 0)
+            {
+                await context.Pipelines.AddRangeAsync(
+                    pipelinesToCreate,
+                    cancellationToken);
+            }
 
             await context.SaveChangesAsync(cancellationToken);
+
         }
 
         private static Pipeline CreateLeadPipeline(Guid companyId)
@@ -112,7 +134,8 @@ namespace MyLeads.Crm.Infrastructure.Repositories
                         Name = "Won",
                         DisplayOrder = 4,
                         IsFinal = true,
-                        Probability = 100
+                        Probability = 100,
+                        DealOutcome = DealOutcome.Won
                     },
                     new PipelineStage
                     {
@@ -120,7 +143,8 @@ namespace MyLeads.Crm.Infrastructure.Repositories
                         Name = "Lost",
                         DisplayOrder = 5,
                         IsFinal = true,
-                        Probability = 0
+                        Probability = 0,
+                        DealOutcome = DealOutcome.Lost
                     }
                 ]
             };

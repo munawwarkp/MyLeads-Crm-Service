@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MyLeads.Crm.Domain.Entities;
+using MyLeads.Crm.Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -40,6 +41,15 @@ namespace MyLeads.Crm.Infrastructure.Persistence.Configurations
                 .WithMany()
                 .HasForeignKey(d => d.ContactId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Property(d => d.Outcome)
+                .HasConversion<string>()
+                .IsRequired()
+                .HasMaxLength(20)
+                .HasDefaultValue(DealOutcome.Open);
+
+            builder.Property(d => d.LostReason)
+                .HasMaxLength(500);
 
         }
     }

@@ -39,6 +39,20 @@ namespace MyLeads.Crm.Application.Interfaces
             Guid stageId,
             CancellationToken cancellationToken = default);
 
+        Task<Pipeline?> GetPipelineWithStagesAsync(
+            Guid pipelineId,
+            Guid companyId,
+            CancellationToken cancellationToken = default);
+
+        Task<PipelineStage> CreateStageAsync(
+            PipelineStage stage,
+            CancellationToken cancellationToken = default);
+
+        Task<List<PipelineStage>> GetStagesByPipelineIdAsync(
+            Guid pipelineId,
+            Guid companyId,
+            CancellationToken cancellationToken = default);
+
         //Task<Pipeline?> UpdateAsync(
         //    Pipeline pipeline,
         //    CancellationToken cancellationToken = default);

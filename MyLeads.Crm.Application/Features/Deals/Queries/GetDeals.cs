@@ -1,6 +1,7 @@
 ﻿using MyLeads.Crm.Application.DTOs;
 using MyLeads.Crm.Application.DTOs.Common;
 using MyLeads.Crm.Application.Interfaces;
+using MyLeads.Crm.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -12,6 +13,7 @@ namespace MyLeads.Crm.Application.Features.Deals.Queries
     {
         public async Task<PagedResponse<DealResponse>> ExecuteAsync(
            Guid companyId,
+           Guid? userId,
            int pageNumber,
            int pageSize,
            string? search = null,
@@ -27,6 +29,7 @@ namespace MyLeads.Crm.Application.Features.Deals.Queries
 
             var (items, totalCount) = await dealRepository.GetAllAsync(
                 companyId,
+                userId,
                 pageNumber,
                 pageSize,
                 search,
@@ -46,7 +49,10 @@ namespace MyLeads.Crm.Application.Features.Deals.Queries
                     PipelineStageId = d.PipelineStageId,
                     ExpectedCloseDate = d.ExpectedCloseDate,
                     CreatedAtUtc = d.CreatedAtUtc,
-                    ContactId = d.ContactId
+                    ContactId = d.ContactId,
+                    Outcome = d.Outcome,
+                    LostReason = d.LostReason,
+                    ClosedAtUtc = d.ClosedAtUtc
                 }).ToList(),
 
                 PageNumber = pageNumber,

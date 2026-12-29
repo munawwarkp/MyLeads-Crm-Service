@@ -77,6 +77,45 @@ namespace MyLeads.Crm.Infrastructure.Repositories
             await context.SaveChangesAsync(cancellationToken);
         }
 
+
+        public async Task<Pipeline?> GetPipelineWithStagesAsync(
+            Guid pipelineId,
+            Guid companyId,
+            CancellationToken cancellationToken = default)
+        {
+            return await context.Pipelines
+                .Include(p => p.Stages)
+                .FirstOrDefaultAsync(
+                    p => p.Id == pipelineId &&
+                         p.CompanyId == companyId,
+                    cancellationToken);
+        }
+
+
+        public async Task<PipelineStage> CreateStageAsync(
+            PipelineStage stage,
+            CancellationToken cancellationToken = default)
+        {
+            await context.PipelineStages.AddAsync(
+                stage,
+                cancellationToken);
+
+            return stage;
+        }
+
+        public async Task<List<PipelineStage>> GetStagesByPipelineIdAsync(
+             Guid pipelineId,
+             Guid companyId,
+             CancellationToken cancellationToken = default)
+        {
+            return await context.PipelineStages
+                .Where(s =>
+                    s.PipelineId == pipelineId &&
+                    s.Pipeline.CompanyId == companyId)
+                .OrderBy(s => s.DisplayOrder)
+                .ToListAsync(cancellationToken);
+        }
+
         //public async Task<Pipeline?> UpdateAsync(
         //    Pipeline pipeline,
         //    CancellationToken cancellationToken = default)

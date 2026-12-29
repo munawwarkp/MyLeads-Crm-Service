@@ -7,6 +7,8 @@ using MyLeads.Crm.Application.Features.Pipelines.Commands;
 using MyLeads.Crm.Application.Features.Pipelines.Queries;
 using MyLeads.Crm.Application.Interfaces;
 using MyLeads.Crm.Infrastructure.Repositories;
+using RabbitMQ.Client;
+using System.Security.Claims;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace MyLeads.Crm.Api.Controllers
@@ -18,7 +20,9 @@ namespace MyLeads.Crm.Api.Controllers
         CreatePipeline createPipeline,
         GetPipelines getPipelines,
         GetPipelineById getPipelineById,
-        UpdatePipeline updatePipeline) : ControllerBase
+        UpdatePipeline updatePipeline,
+        CreatePipelineStage createPipelineStage,
+        GetPipelineStages getPipelineStages) : ControllerBase
     {
         //company ID must come from a trusted authenticated company context
         [HttpPost("initialize/{companyId:guid}")]
@@ -44,8 +48,8 @@ namespace MyLeads.Crm.Api.Controllers
         {
             try
             {
-                var companyId = Guid.Parse(
-                "11111111-1111-1111-1111-111111111111");
+                var (companyId, userId) = GetCurrentUserContext();
+
 
                 var result = await createPipeline.ExecuteAsync(
                     request,
@@ -83,8 +87,8 @@ namespace MyLeads.Crm.Api.Controllers
         public async Task<IActionResult> GetAll(
             CancellationToken cancellationToken)
         {
-            var companyId = Guid.Parse(
-                "11111111-1111-1111-1111-111111111111");
+            var (companyId, userId) = GetCurrentUserContext();
+
 
             var result = await getPipelines.ExecuteAsync(
                 companyId,
@@ -98,8 +102,8 @@ namespace MyLeads.Crm.Api.Controllers
             Guid id,
             CancellationToken cancellationToken)
         {
-            var companyId = Guid.Parse(
-                "11111111-1111-1111-1111-111111111111");
+            var (companyId, userId) = GetCurrentUserContext();
+
 
             var result = await getPipelineById.ExecuteAsync(
                 id,
@@ -121,8 +125,8 @@ namespace MyLeads.Crm.Api.Controllers
             UpdatePipelineRequest request,
             CancellationToken cancellationToken)
         {
-            var companyId = Guid.Parse(
-                "11111111-1111-1111-1111-111111111111");
+            var (companyId, userId) = GetCurrentUserContext();
+
 
             try
             {
@@ -148,6 +152,105 @@ namespace MyLeads.Crm.Api.Controllers
             {
                 return Conflict(new { message = ex.Message });
             }
+        }
+
+        [HttpPost("{pipelineId:guid}/stages")]
+        public async Task<IActionResult> CreateStage(
+            Guid pipelineId,
+            CreatePipelineStageRequest request,
+            CancellationToken cancellationToken)
+        {
+            var (companyId, userId) = GetCurrentUserContext();
+
+            try
+            {
+                var result = await createPipelineStage.ExecuteAsync(
+                  pipelineId,
+                  request,
+                  companyId,
+                  cancellationToken);
+
+                return StatusCode(
+                    StatusCodes.Status201Created,
+                    result);
+
+                //return CreatedAtAction(
+                //    nameof(GetById),
+                //    new { id = pipelineId },
+                //    result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+
+        [HttpGet("{pipelineId:guid}/stages")]
+        public async Task<IActionResult> GetStages(
+            Guid pipelineId,
+            CancellationToken cancellationToken)
+        {
+            var (companyId, userId) = GetCurrentUserContext();
+
+            var result = await getPipelineStages.ExecuteAsync(
+               pipelineId,
+               companyId,
+               cancellationToken);
+
+            if (result is null)
+            {
+                return NotFound(new
+                {
+                    message = "Pipeline not found."
+                });
+            }
+
+            return Ok(result);
+
+        }
+
+
+
+
+        private (Guid CompanyId, Guid UserId) GetCurrentUserContext()
+        {
+            //var companyId = Guid.Parse(
+            //    User.FindFirst("CompanyId")!.Value);
+
+            ////var userId = Guid.Parse(
+            ////    User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            //var userId = Guid.Parse(
+            //    User.FindFirst("sub")?.Value
+            //    ?? User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            //return (companyId, userId);
+
+
+            var companyIdClaim = User.FindFirst("CompanyId")?.Value;
+
+            var userIdClaim = User.FindFirst("sub")?.Value
+                ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (companyIdClaim == null)
+                throw new UnauthorizedAccessException("CompanyId claim is missing.");
+
+            if (userIdClaim == null)
+                throw new UnauthorizedAccessException("UserId claim is missing.");
+
+            var companyId = Guid.Parse(companyIdClaim);
+            var userId = Guid.Parse(userIdClaim);
+
+            return (companyId, userId);
         }
     }
 }

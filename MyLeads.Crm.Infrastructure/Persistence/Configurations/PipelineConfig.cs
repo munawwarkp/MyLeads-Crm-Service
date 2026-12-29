@@ -27,6 +27,10 @@ namespace MyLeads.Crm.Infrastructure.Persistence.Configurations
                 .HasForeignKey(s => s.PipelineId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            builder.Property(p => p.Type)
+                .HasConversion<string>()
+                .IsRequired();
+
             builder.HasIndex(p => new
             {
                 p.CompanyId,

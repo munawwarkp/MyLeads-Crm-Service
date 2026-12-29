@@ -31,16 +31,44 @@ namespace MyLeads.Crm.Infrastructure.Repositories
             await context.Contacts.AddAsync(contact, cancellationToken);
         }
 
-        public async Task<List<Contact>> GetAllAsync(
+        public async Task<(List<Contact> Items, int TotalCount)> GetAllAsync(
             Guid companyId,
+            int pageNumber,
+            int pageSize,
+            string? search = null,
             CancellationToken cancellationToken = default)
         {
-            return await context.Contacts
-                .Where(c =>
-                    c.CompanyId == companyId &&
-                    !c.IsDeleted)
-                .OrderByDescending(c => c.CreatedAtUtc)
+            var query = context.Contacts
+                .Where(c => c.CompanyId == companyId &&
+                !c.IsDeleted);
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                search = search.Trim();
+
+                query = query.Where(c =>
+                    c.FirstName.Contains(search) ||
+                    c.LastName.Contains(search) ||
+                    (c.Email != null && c.Email.Contains(search)));
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderBy(c => c.FirstName)
+                .ThenBy(c => c.LastName)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
+
+            //return await context.Contacts
+            //    .Where(c =>
+            //        c.CompanyId == companyId &&
+            //        !c.IsDeleted)
+            //    .OrderByDescending(c => c.CreatedAtUtc)
+            //    .ToListAsync(cancellationToken);
         }
 
         public async Task SaveChangesAsync(

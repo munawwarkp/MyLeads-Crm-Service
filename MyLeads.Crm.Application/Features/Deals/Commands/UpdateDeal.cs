@@ -28,6 +28,27 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
             if (request is null)
                 throw new ArgumentNullException(nameof(request));
 
+            if (request.Outcome == DealOutcome.Open)
+            {
+                throw new ArgumentException(
+                    "Use the Reopen Deal operation to reopen a closed Deal.");
+            }
+
+            if (request.Outcome == DealOutcome.Lost &&
+                string.IsNullOrWhiteSpace(request.LostReason))
+            {
+                throw new ArgumentException(
+                    "Lost reason is required when marking a Deal as Lost.");
+            }
+
+            if (request.LostReason != null &&
+                request.LostReason.Trim().Length > 500)
+            {
+                throw new ArgumentException(
+                    "Lost reason cannot exceed 500 characters.");
+            }
+
+
             if (request.Name != null && string.IsNullOrWhiteSpace(request.Name))
                 throw new ArgumentException("Deal name cannot be empty.");
 
@@ -47,6 +68,23 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
 
             if (deal is null)
                 return null;
+
+            // Lost reason can only be supplied when marking a Deal as Lost
+            if (request.LostReason != null &&
+                request.Outcome != DealOutcome.Lost)
+            {
+                throw new ArgumentException(
+                    "Lost reason can only be provided when marking a Deal as Lost.");
+            }
+
+            // A closed Deal cannot have its outcome changed directly
+            if (deal.Outcome != DealOutcome.Open &&
+                request.Outcome.HasValue &&
+                request.Outcome != deal.Outcome)
+            {
+                throw new InvalidOperationException(
+                    "Reopen the Deal before changing its outcome.");
+            }
 
             if (request.ClearContact && request.ContactId.HasValue)
             {
@@ -113,6 +151,28 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
                     "The selected stage does not belong to this pipeline.");
             }
 
+            var effectiveOutcome = request.Outcome ?? deal.Outcome;
+
+            DealOutcome? expectedStageOutcome =
+                effectiveOutcome == DealOutcome.Open
+                    ? null
+                    : effectiveOutcome;
+
+
+            if (stage.DealOutcome != expectedStageOutcome)
+            {
+                throw new InvalidOperationException(
+                    "Deal outcome must match the selected pipeline stage.");
+            }
+
+            if (request.Outcome.HasValue &&
+                request.Outcome.Value != DealOutcome.Open &&
+                !stage.IsFinal)
+            {
+                throw new InvalidOperationException(
+                    "A Deal can only be marked Won or Lost in a final pipeline stage.");
+            }
+
             var previousStageId = deal.PipelineStageId;
 
             deal.Name = request.Name?.Trim() ?? deal.Name;
@@ -121,6 +181,25 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
             deal.PipelineId = request.PipelineId;
             deal.PipelineStageId = request.PipelineStageId;
             deal.ExpectedCloseDate = request.ExpectedCloseDate ?? deal.ExpectedCloseDate;
+
+            if (request.Outcome.HasValue)
+            {
+                if (deal.Outcome == DealOutcome.Open)
+                {
+                    deal.ClosedAtUtc = DateTime.UtcNow;
+                }
+
+                deal.Outcome = request.Outcome.Value;
+
+                if (deal.Outcome == DealOutcome.Lost)
+                {
+                    deal.LostReason = request.LostReason?.Trim();
+                }
+                else
+                {
+                    deal.LostReason = null;
+                }
+            }
 
             deal.UpdatedAtUtc = DateTime.UtcNow;
 
@@ -165,7 +244,10 @@ namespace MyLeads.Crm.Application.Features.Deals.Commands
                 PipelineStageId = deal.PipelineStageId,
                 ExpectedCloseDate = deal.ExpectedCloseDate,
                 CreatedAtUtc = deal.CreatedAtUtc,
-                ContactId = deal.ContactId
+                ContactId = deal.ContactId,
+                Outcome = deal.Outcome,
+                LostReason = deal.LostReason,
+                ClosedAtUtc = deal.ClosedAtUtc
             };
         }
     }
