@@ -1,4 +1,5 @@
-﻿using MyLeads.Crm.Domain.Entities;
+﻿using MyLeads.Crm.Application.DTOs;
+using MyLeads.Crm.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -35,5 +36,18 @@ namespace MyLeads.Crm.Application.Interfaces
              DateTime nowUtc,
              int batchSize,
              CancellationToken cancellationToken = default);
+
+        //dashboard
+        Task<List<UpcomingActivityResponse>> GetUpcomingActivitiesAsync(
+            Guid companyId,
+            Guid? assignedToUserId,
+            int count = 10,
+            CancellationToken cancellationToken = default);
+
+        Task<List<RecentActivityResponse>> GetRecentActivitiesAsync(
+            Guid companyId,
+            Guid? assignedToUserId,
+            int count = 10,
+            CancellationToken cancellationToken = default);
     }
 }

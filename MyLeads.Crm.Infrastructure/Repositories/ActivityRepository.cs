@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using MyLeads.Crm.Application.DTOs;
 using MyLeads.Crm.Application.Interfaces;
 using MyLeads.Crm.Domain.Entities;
 using MyLeads.Crm.Domain.Enums;
@@ -115,6 +116,83 @@ namespace MyLeads.Crm.Infrastructure.Repositories
             await context.SaveChangesAsync(cancellationToken);
 
             return reminders;
+        }
+
+
+        public async Task<List<UpcomingActivityResponse>> GetUpcomingActivitiesAsync(
+            Guid companyId,
+            Guid? assignedToUserId,
+            int count = 10,
+            CancellationToken cancellationToken = default)
+        {
+            var now = DateTime.UtcNow;
+
+            var query = context.Activities
+                .Where(a =>
+                    a.CompanyId == companyId &&
+                    !a.IsDeleted &&
+                    !a.IsCompleted &&
+                    a.DueDateUtc.HasValue &&
+                    a.DueDateUtc.Value > now);
+
+            if (assignedToUserId.HasValue)
+            {
+                query = query.Where(
+                    a => a.AssignedToUserId == assignedToUserId.Value);
+            }
+
+            return await query
+                .OrderBy(a => a.DueDateUtc)
+                .Take(count)
+                .Select(a => new UpcomingActivityResponse
+                {
+                    Id = a.Id,
+                    Subject = a.Subject,
+                    Type = a.Type,
+                    DueDateUtc = a.DueDateUtc!.Value,
+                    AssignedToUserId = a.AssignedToUserId,
+                    LeadId = a.LeadId,
+                    ContactId = a.ContactId,
+                    DealId = a.DealId
+                })
+                .ToListAsync(cancellationToken);
+        }
+
+
+        public async Task<List<RecentActivityResponse>> GetRecentActivitiesAsync(
+            Guid companyId,
+            Guid? assignedToUserId,
+            int count = 10,
+            CancellationToken cancellationToken = default)
+        {
+            var query = context.Activities
+                .Where(a =>
+                    a.CompanyId == companyId &&
+                    !a.IsDeleted);
+
+            if (assignedToUserId.HasValue)
+            {
+                query = query.Where(
+                    a => a.AssignedToUserId == assignedToUserId.Value);
+            }
+
+            return await query
+                .OrderByDescending(a => a.CreatedAtUtc)
+                .Take(count)
+                .Select(a => new RecentActivityResponse
+                {
+                    Id = a.Id,
+                    Subject = a.Subject,
+                    Type = a.Type,
+                    DueDateUtc = a.DueDateUtc,
+                    IsCompleted = a.IsCompleted,
+                    CreatedAtUtc = a.CreatedAtUtc,
+                    AssignedToUserId = a.AssignedToUserId,
+                    LeadId = a.LeadId,
+                    ContactId = a.ContactId,
+                    DealId = a.DealId
+                })
+                .ToListAsync(cancellationToken);
         }
     }
 }

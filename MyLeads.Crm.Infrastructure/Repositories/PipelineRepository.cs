@@ -126,6 +126,16 @@ namespace MyLeads.Crm.Infrastructure.Repositories
             await context.SaveChangesAsync(cancellationToken);
         }
 
+
+        public async Task DeletePipelineAsync(
+            Pipeline pipeline,
+            CancellationToken cancellationToken = default)
+        {
+            context.Pipelines.Remove(pipeline);
+
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
         //public async Task<Pipeline?> UpdateAsync(
         //    Pipeline pipeline,
         //    CancellationToken cancellationToken = default)

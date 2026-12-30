@@ -1,4 +1,5 @@
-﻿using MyLeads.Crm.Domain.Entities;
+﻿using MyLeads.Crm.Application.DTOs;
+using MyLeads.Crm.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -51,6 +52,33 @@ namespace MyLeads.Crm.Application.Interfaces
             Guid companyId,
             Guid pipelineId,
             Guid stageId,
+            CancellationToken cancellationToken = default);
+
+        Task<bool> HasDealsInPipelineAsync(
+            Guid companyId,
+            Guid pipelineId,
+            CancellationToken cancellationToken = default);
+
+
+
+        //dashboard
+        Task<(int TotalDeals, int OpenDeals, int WonDeals, int LostDeals,
+        decimal OpenPipelineValue, decimal WonRevenue)>
+            GetDashboardSummaryAsync(
+                Guid companyId,
+                Guid? assignedToUserId,
+                CancellationToken cancellationToken = default);
+
+        Task<List<DealsByOutcomeResponse>> GetDealCountsByOutcomeAsync(
+            Guid companyId,
+            Guid? assignedToUserId,
+            CancellationToken cancellationToken = default);
+
+        Task<List<DealSearchResult>> SearchDealsAsync(
+            Guid companyId,
+            Guid? assignedToUserId,
+            string searchTerm,
+            int count = 5,
             CancellationToken cancellationToken = default);
     }
 }

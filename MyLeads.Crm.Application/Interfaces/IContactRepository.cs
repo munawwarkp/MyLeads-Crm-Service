@@ -1,4 +1,5 @@
-﻿using MyLeads.Crm.Domain.Entities;
+﻿using MyLeads.Crm.Application.DTOs;
+using MyLeads.Crm.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -29,6 +30,14 @@ namespace MyLeads.Crm.Application.Interfaces
         Task<Contact?> GetByEmailAsync(
             string email,
             Guid companyId,
+            CancellationToken cancellationToken = default);
+
+
+        //global search
+        Task<List<ContactSearchResult>> SearchContactsAsync(
+            Guid companyId,
+            string searchTerm,
+            int count = 5,
             CancellationToken cancellationToken = default);
     }
 }

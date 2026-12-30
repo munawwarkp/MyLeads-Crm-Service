@@ -11,6 +11,7 @@ using MyLeads.Crm.Application.Features.Activities.Events;
 using MyLeads.Crm.Application.Features.Activities.Queries;
 using MyLeads.Crm.Application.Features.Contacts.Commands;
 using MyLeads.Crm.Application.Features.Contacts.Queries;
+using MyLeads.Crm.Application.Features.Dashboard.Queries;
 using MyLeads.Crm.Application.Features.Deals.Commands;
 using MyLeads.Crm.Application.Features.Deals.Queries;
 using MyLeads.Crm.Application.Features.Lead.Commands;
@@ -20,6 +21,7 @@ using MyLeads.Crm.Application.Features.Notifications.Commands;
 using MyLeads.Crm.Application.Features.Notifications.Queries;
 using MyLeads.Crm.Application.Features.Pipelines.Commands;
 using MyLeads.Crm.Application.Features.Pipelines.Queries;
+using MyLeads.Crm.Application.Features.Search.Queries;
 using MyLeads.Crm.Application.Interfaces;
 using MyLeads.Crm.Infrastructure.Messaging;
 using MyLeads.Crm.Infrastructure.Persistence;
@@ -50,6 +52,14 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
+builder.Services.AddScoped<GlobalSearch>();
+
+builder.Services.AddScoped<GetDashboardSummary>();
+builder.Services.AddScoped<GetLeadsByPipeline>();
+builder.Services.AddScoped<GetDealsByOutcome>();
+builder.Services.AddScoped<GetUpcomingActivities>();
+builder.Services.AddScoped<GetRecentActivities>();
+
 builder.Services.AddScoped<IDefaultPipelineService, DefaultPipelineService>();
 builder.Services.AddScoped<CreatePipeline>();
 builder.Services.AddScoped<IPipelineRepository, PipelineRepository>();
@@ -61,6 +71,7 @@ builder.Services.AddScoped<GetPipelineStages>();
 builder.Services.AddScoped<UpdatePipelineStage>();
 builder.Services.AddScoped<DeletePipelineStage>();
 builder.Services.AddScoped<ReorderPipelineStages>();
+builder.Services.AddScoped<DeletePipeline>();
 
 builder.Services.AddScoped<ILeadRepository, LeadRepository>();
 builder.Services.AddScoped<CreateLead>();

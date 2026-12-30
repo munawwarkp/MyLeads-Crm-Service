@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Features\Dashboard\Commands\" />
     <Folder Include="Services\" />
   </ItemGroup>
 

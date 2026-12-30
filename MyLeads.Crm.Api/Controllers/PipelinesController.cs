@@ -8,6 +8,7 @@ using MyLeads.Crm.Application.Features.Pipelines.Queries;
 using MyLeads.Crm.Application.Interfaces;
 using MyLeads.Crm.Infrastructure.Repositories;
 using RabbitMQ.Client;
+using System.ComponentModel.Design;
 using System.Security.Claims;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
@@ -25,7 +26,8 @@ namespace MyLeads.Crm.Api.Controllers
         GetPipelineStages getPipelineStages,
         UpdatePipelineStage updatePipelineStage,
         DeletePipelineStage deletePipelineStage,
-        ReorderPipelineStages reorderPipelineStages) : ControllerBase
+        ReorderPipelineStages reorderPipelineStages,
+        DeletePipeline deletePipeline) : ControllerBase
     {
         //company ID must come from a trusted authenticated company context
         [HttpPost("initialize/{companyId:guid}")]
@@ -324,17 +326,44 @@ namespace MyLeads.Crm.Api.Controllers
                     });
                 }
 
-                return Ok(new
-                {
-                    message = "Pipeline stages reordered successfully."
-                });
+                return NoContent();
+
             }
-            catch(ArgumentException ex)
+            catch (ArgumentException ex)
             {
                 return BadRequest(new { message = ex.Message });
 
             }
         }
+
+
+        [HttpDelete("{pipelineId:guid}")]
+        public async Task<IActionResult> Delete(
+            Guid pipelineId,
+            CancellationToken cancellationToken)
+        {
+            var (companyId, userId) = GetCurrentUserContext();
+            try
+            {
+
+                var result = await deletePipeline.ExecuteAsync(
+                    pipelineId,
+                    companyId,
+                    cancellationToken);
+
+                if (!result)
+                    return NotFound();
+
+                return NoContent();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+
+
 
         private (Guid CompanyId, Guid UserId) GetCurrentUserContext()
         {
@@ -367,6 +396,8 @@ namespace MyLeads.Crm.Api.Controllers
 
             return (companyId, userId);
         }
+
+
 
     }
 }

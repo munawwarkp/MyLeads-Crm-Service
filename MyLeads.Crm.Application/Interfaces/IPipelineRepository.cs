@@ -57,6 +57,10 @@ namespace MyLeads.Crm.Application.Interfaces
             PipelineStage stage,
             CancellationToken cancellationToken = default);
 
+        Task DeletePipelineAsync(
+            Pipeline pipeline,
+            CancellationToken cancellationToken = default);
+
         //Task<Pipeline?> UpdateAsync(
         //    Pipeline pipeline,
         //    CancellationToken cancellationToken = default);

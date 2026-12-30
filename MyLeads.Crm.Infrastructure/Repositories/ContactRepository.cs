@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using MyLeads.Crm.Application.DTOs;
 using MyLeads.Crm.Application.Interfaces;
 using MyLeads.Crm.Domain.Entities;
 using MyLeads.Crm.Infrastructure.Persistence;
@@ -88,6 +89,41 @@ namespace MyLeads.Crm.Infrastructure.Repositories
                     c.CompanyId == companyId &&
                     !c.IsDeleted,
                     cancellationToken);
+        }
+
+
+        public async Task<List<ContactSearchResult>> SearchContactsAsync(
+            Guid companyId,
+            string searchTerm,
+            int count = 5,
+            CancellationToken cancellationToken = default)
+        {
+            var query = context.Contacts
+                .Where(c =>
+                    c.CompanyId == companyId &&
+                    !c.IsDeleted);
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                searchTerm = searchTerm.Trim();
+
+                query = query.Where(c =>
+                    c.FirstName.Contains(searchTerm) ||
+                    c.LastName.Contains(searchTerm) ||
+                    (c.Email != null && c.Email.Contains(searchTerm)));
+            }
+
+            return await query
+                .OrderBy(c => c.FirstName)
+                .ThenBy(c => c.LastName)
+                .Take(count)
+                .Select(c => new ContactSearchResult
+                {
+                    Id = c.Id,
+                    Name = c.FirstName + " " + c.LastName,
+                    Email = c.Email
+                })
+                .ToListAsync(cancellationToken);
         }
     }
 }
