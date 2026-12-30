@@ -86,7 +86,19 @@ namespace MyLeads.Crm.Infrastructure.Repositories
             await context.SaveChangesAsync(cancellationToken);
         }
 
-      
+        public async Task<bool> HasActiveLeadsInStageAsync(
+              Guid companyId,
+              Guid pipelineId,
+              Guid stageId,
+              CancellationToken cancellationToken = default)
+        {
+            return await context.Leads.AnyAsync(
+                l => l.CompanyId == companyId &&
+                     l.PipelineId == pipelineId &&
+                     l.PipelineStageId == stageId &&
+                     !l.IsDeleted,
+                cancellationToken);
+        }
     }
 }
 

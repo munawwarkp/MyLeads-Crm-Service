@@ -46,5 +46,11 @@ namespace MyLeads.Crm.Application.Interfaces
             Guid dealId,
             Guid companyId,
             CancellationToken cancellationToken = default);
+
+        Task<bool> HasActiveDealsInStageAsync(
+            Guid companyId,
+            Guid pipelineId,
+            Guid stageId,
+            CancellationToken cancellationToken = default);
     }
 }

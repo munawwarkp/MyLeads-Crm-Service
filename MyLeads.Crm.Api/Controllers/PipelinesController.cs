@@ -22,7 +22,10 @@ namespace MyLeads.Crm.Api.Controllers
         GetPipelineById getPipelineById,
         UpdatePipeline updatePipeline,
         CreatePipelineStage createPipelineStage,
-        GetPipelineStages getPipelineStages) : ControllerBase
+        GetPipelineStages getPipelineStages,
+        UpdatePipelineStage updatePipelineStage,
+        DeletePipelineStage deletePipelineStage,
+        ReorderPipelineStages reorderPipelineStages) : ControllerBase
     {
         //company ID must come from a trusted authenticated company context
         [HttpPost("initialize/{companyId:guid}")]
@@ -219,7 +222,119 @@ namespace MyLeads.Crm.Api.Controllers
         }
 
 
+        [HttpPut("{pipelineId=guid}/stages/{stageId=guid}")]
+        public async Task<IActionResult> UpdateStage(
+            Guid pipelineId,
+            Guid stageId,
+            UpdatePipelineStageRequest request,
+            CancellationToken cancellationToken)
+        {
+            var (companyId, userId) = GetCurrentUserContext();
 
+            try
+            {
+                var result = await updatePipelineStage.ExecuteAsync(
+                       pipelineId,
+                       stageId,
+                       request,
+                       companyId,
+                       cancellationToken);
+
+                if (result is null)
+                {
+                    return NotFound(new
+                    {
+                        message = "Pipeline or stage not found."
+                    });
+                }
+
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+        [HttpDelete("{pipelineId:guid}/stages/{stageId:guid}")]
+        public async Task<IActionResult> DeleteStage(
+            Guid pipelineId,
+            Guid stageId,
+            CancellationToken cancellationToken)
+        {
+            var (companyId, userId) = GetCurrentUserContext();
+
+            try
+            {
+                var deleted = await deletePipelineStage.ExecuteAsync(
+           pipelineId,
+           stageId,
+           companyId,
+           cancellationToken);
+
+                if (!deleted)
+                {
+                    return NotFound(new
+                    {
+                        message = "Pipeline or stage not found."
+                    });
+                }
+
+                return Ok(new
+                {
+                    message = "Pipeline stage deleted successfully."
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch(InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+      
+        [HttpPut("{pipelineId:guid}/stages/reorder")]
+        public async Task<IActionResult> ReorderStages(
+            Guid pipelineId,
+            ReorderPipelineStagesRequest request,
+            CancellationToken cancellationToken)
+        {
+            var (companyId, userId) = GetCurrentUserContext();
+
+            try
+            {
+                var result = await reorderPipelineStages.ExecuteAsync(
+                   pipelineId,
+                   request,
+                   companyId,
+                   cancellationToken);
+
+                if (!result)
+                {
+                    return NotFound(new
+                    {
+                        message = "Pipeline not found."
+                    });
+                }
+
+                return Ok(new
+                {
+                    message = "Pipeline stages reordered successfully."
+                });
+            }
+            catch(ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+
+            }
+        }
 
         private (Guid CompanyId, Guid UserId) GetCurrentUserContext()
         {
@@ -252,5 +367,6 @@ namespace MyLeads.Crm.Api.Controllers
 
             return (companyId, userId);
         }
+
     }
 }

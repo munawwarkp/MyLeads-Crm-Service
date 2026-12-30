@@ -78,6 +78,18 @@ namespace MyLeads.Crm.Application.Features.Pipelines.Commands
                 }
             }
 
+
+            if (pipeline.Type == PipelineType.Deal &&
+                request.IsFinal &&
+                pipeline.Stages.Any(s =>
+                    s.IsFinal &&
+                    s.DealOutcome == request.DealOutcome))
+            {
+                throw new InvalidOperationException(
+                    $"A final stage with outcome '{request.DealOutcome}' already exists.");
+            }
+
+
             if (pipeline.Stages.Any(s =>
                s.Name.Equals(
                    request.Name.Trim(),

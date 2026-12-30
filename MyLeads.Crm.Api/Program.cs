@@ -58,6 +58,9 @@ builder.Services.AddScoped<GetPipelineById>();
 builder.Services.AddScoped<UpdatePipeline>();
 builder.Services.AddScoped<CreatePipelineStage>();
 builder.Services.AddScoped<GetPipelineStages>();
+builder.Services.AddScoped<UpdatePipelineStage>();
+builder.Services.AddScoped<DeletePipelineStage>();
+builder.Services.AddScoped<ReorderPipelineStages>();
 
 builder.Services.AddScoped<ILeadRepository, LeadRepository>();
 builder.Services.AddScoped<CreateLead>();

@@ -124,5 +124,20 @@ namespace MyLeads.Crm.Infrastructure.Repositories
                 .OrderByDescending(h => h.ReopenedAtUtc)
                 .ToListAsync(cancellationToken);
         }
+
+
+        public async Task<bool> HasActiveDealsInStageAsync(
+            Guid companyId,
+            Guid pipelineId,
+            Guid stageId,
+            CancellationToken cancellationToken = default)
+        {
+            return await context.Deals.AnyAsync(
+                d => d.CompanyId == companyId &&
+                     d.PipelineId == pipelineId &&
+                     d.PipelineStageId == stageId &&
+                     !d.IsDeleted,
+                cancellationToken);
+        }
     }
 }

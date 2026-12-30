@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MyLeads.Crm.Application.DTOs;
 using MyLeads.Crm.Application.Features.Activities.Commands;
 using MyLeads.Crm.Application.Features.Activities.Queries;
+using System.Security.Claims;
 
 namespace MyLeads.Crm.Api.Controllers
 {
@@ -15,14 +16,16 @@ namespace MyLeads.Crm.Api.Controllers
         UpdateActivity updateActivity,
         DeleteActivity deleteActivity) : ControllerBase
     {
-        private readonly Guid companyId =
-          Guid.Parse("e1325268-636f-44c3-87df-438d6c540534");
+        //private readonly Guid companyId =
+        //  Guid.Parse("e1325268-636f-44c3-87df-438d6c540534");
 
         [HttpPost]
         public async Task<IActionResult> Create(
             CreateActivityRequest request,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await createActivity.ExecuteAsync(
@@ -51,6 +54,8 @@ namespace MyLeads.Crm.Api.Controllers
             Guid id,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             var result = await getActivityById.ExecuteAsync(
                 id,
                 companyId,
@@ -69,6 +74,8 @@ namespace MyLeads.Crm.Api.Controllers
             [FromQuery] string? search = null,
             CancellationToken cancellationToken = default)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await getAllActivities.ExecuteAsync(
@@ -93,6 +100,8 @@ namespace MyLeads.Crm.Api.Controllers
             UpdateActivityRequest request,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var result = await updateActivity.ExecuteAsync(
@@ -118,6 +127,8 @@ namespace MyLeads.Crm.Api.Controllers
             Guid id,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var deleted = await deleteActivity.ExecuteAsync(
@@ -135,5 +146,43 @@ namespace MyLeads.Crm.Api.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
+
+
+
+
+
+
+        private (Guid CompanyId, Guid UserId) GetCurrentUserContext()
+        {
+            //var companyId = Guid.Parse(
+            //    User.FindFirst("CompanyId")!.Value);
+
+            ////var userId = Guid.Parse(
+            ////    User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            //var userId = Guid.Parse(
+            //    User.FindFirst("sub")?.Value
+            //    ?? User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            //return (companyId, userId);
+
+
+            var companyIdClaim = User.FindFirst("CompanyId")?.Value;
+
+            var userIdClaim = User.FindFirst("sub")?.Value
+                ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (companyIdClaim == null)
+                throw new UnauthorizedAccessException("CompanyId claim is missing.");
+
+            if (userIdClaim == null)
+                throw new UnauthorizedAccessException("UserId claim is missing.");
+
+            var companyId = Guid.Parse(companyIdClaim);
+            var userId = Guid.Parse(userIdClaim);
+
+            return (companyId, userId);
+        }
+
     }
 }

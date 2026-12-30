@@ -29,5 +29,11 @@ namespace MyLeads.Crm.Application.Interfaces
         Task SaveChangesAsync(
             CancellationToken cancellationToken = default);
 
+        Task<bool> HasActiveLeadsInStageAsync(
+            Guid companyId,
+            Guid pipelineId,
+            Guid stageId,
+            CancellationToken cancellationToken = default);
+
     }
 }

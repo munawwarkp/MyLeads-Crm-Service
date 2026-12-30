@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using MyLeads.Crm.Application.Features.Notifications.Commands;
 using MyLeads.Crm.Application.Features.Notifications.Queries;
+using System.Security.Claims;
 
 namespace MyLeads.Crm.Api.Controllers
 {
@@ -12,21 +13,15 @@ namespace MyLeads.Crm.Api.Controllers
         MarkNotificationAsRead markNotificationAsRead,
         GetUnreadNotificationCount getUnreadNotificationCount) : ControllerBase
     {
-        private readonly Guid companyId =
-         Guid.Parse("E1325268-636F-44C3-87DF-438D6C540534");
-
-        private readonly Guid userId =
-            Guid.Parse("6D3EC8DB-3AC3-4CFC-B6EF-772B829EAA95"); //user test@company.com
-
-        //local tsting , acceptin companyid and userid from authenticated claims
-
         [HttpGet]
         public async Task<IActionResult> GetNotifications(
-             [FromQuery] Guid userId,
+             //[FromQuery] Guid userId,
              [FromQuery] int pageNumber = 1,
              [FromQuery] int pageSize = 10,
             CancellationToken cancellationToken = default)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var notifications = await getNotifications.ExecuteAsync(
@@ -50,6 +45,8 @@ namespace MyLeads.Crm.Api.Controllers
             Guid notificationId,
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 await markNotificationAsRead.ExecuteAsync(
@@ -75,6 +72,8 @@ namespace MyLeads.Crm.Api.Controllers
         public async Task<IActionResult> GetUnreadCount(
             CancellationToken cancellationToken)
         {
+            var (companyId, userId) = GetCurrentUserContext();
+
             try
             {
                 var count = await getUnreadNotificationCount.ExecuteAsync(
@@ -89,5 +88,39 @@ namespace MyLeads.Crm.Api.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
+
+
+        private (Guid CompanyId, Guid UserId) GetCurrentUserContext()
+        {
+            //var companyId = Guid.Parse(
+            //    User.FindFirst("CompanyId")!.Value);
+
+            ////var userId = Guid.Parse(
+            ////    User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            //var userId = Guid.Parse(
+            //    User.FindFirst("sub")?.Value
+            //    ?? User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            //return (companyId, userId);
+
+
+            var companyIdClaim = User.FindFirst("CompanyId")?.Value;
+
+            var userIdClaim = User.FindFirst("sub")?.Value
+                ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (companyIdClaim == null)
+                throw new UnauthorizedAccessException("CompanyId claim is missing.");
+
+            if (userIdClaim == null)
+                throw new UnauthorizedAccessException("UserId claim is missing.");
+
+            var companyId = Guid.Parse(companyIdClaim);
+            var userId = Guid.Parse(userIdClaim);
+
+            return (companyId, userId);
+        }
+
     }
 }
