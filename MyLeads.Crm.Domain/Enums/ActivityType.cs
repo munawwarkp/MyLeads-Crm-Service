@@ -8,7 +8,7 @@ namespace MyLeads.Crm.Domain.Enums
     {
         Call = 1,
         Meeting = 2,
-        Task = 3,
-        Note = 4
+        Task = 3
+        //Note = 4
     }
 }

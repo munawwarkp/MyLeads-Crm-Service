@@ -21,6 +21,7 @@ namespace MyLeads.Crm.Infrastructure.Persistence
         public DbSet<Contact> Contacts => Set<Contact>();
         public DbSet<Activity> Activities => Set<Activity>();
         public DbSet<Notification> Notifications => Set<Notification>();
+        public DbSet<Note> Notes => Set<Note>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

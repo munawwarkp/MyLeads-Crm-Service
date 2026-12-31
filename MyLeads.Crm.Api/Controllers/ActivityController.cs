@@ -154,19 +154,7 @@ namespace MyLeads.Crm.Api.Controllers
 
         private (Guid CompanyId, Guid UserId) GetCurrentUserContext()
         {
-            //var companyId = Guid.Parse(
-            //    User.FindFirst("CompanyId")!.Value);
-
-            ////var userId = Guid.Parse(
-            ////    User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-
-            //var userId = Guid.Parse(
-            //    User.FindFirst("sub")?.Value
-            //    ?? User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-
-            //return (companyId, userId);
-
-
+        
             var companyIdClaim = User.FindFirst("CompanyId")?.Value;
 
             var userIdClaim = User.FindFirst("sub")?.Value

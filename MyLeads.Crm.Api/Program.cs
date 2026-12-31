@@ -17,6 +17,8 @@ using MyLeads.Crm.Application.Features.Deals.Queries;
 using MyLeads.Crm.Application.Features.Lead.Commands;
 using MyLeads.Crm.Application.Features.Leads.Commands;
 using MyLeads.Crm.Application.Features.Leads.Queries;
+using MyLeads.Crm.Application.Features.Notes.Commands;
+using MyLeads.Crm.Application.Features.Notes.Queries;
 using MyLeads.Crm.Application.Features.Notifications.Commands;
 using MyLeads.Crm.Application.Features.Notifications.Queries;
 using MyLeads.Crm.Application.Features.Pipelines.Commands;
@@ -120,6 +122,12 @@ builder.Services.AddSingleton<RabbitMqConnectionFactory>();
 builder.Services.AddHostedService<ActivityReminderConsumer>();
 builder.Services.AddScoped<IReminderJobScheduler, HangfireReminderJobScheduler>();
 
+builder.Services.AddScoped<INoteRepository, NoteRepository>();
+builder.Services.AddScoped<CreateNote>();
+builder.Services.AddScoped<GetNoteById>();
+builder.Services.AddScoped<GetNotes>();
+builder.Services.AddScoped<UpdateNote>();
+builder.Services.AddScoped<DeleteNote>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
